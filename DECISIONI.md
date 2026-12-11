@@ -1435,6 +1435,31 @@ cambia; cambia dove sta il testo.
 
 Versione del plugin **3.7.1** (patch, chiesta dall'utente: il comportamento non cambia).
 
+## 2026-12-11 — `release`: i branch di ambiente non si propongono mai, e il filtro sta nei comandi
+
+Da tempio-portal: c'è un ramo `production` che segue la produzione e che muove solo il workflow
+`promote.yml`, in avanti, copiando `main`. Per git è quindi **sempre mergiato**: il §8b lo metteva
+nel gruppo dei sicuri, a conferma unica, e su `origin` (§8d). `-d` non lo ferma, perché è mergiato
+davvero. Il `CLAUDE.md` del repo lo dice già («non si cancella nella pulizia dei rami»), ma il §8 non
+lo leggeva. Il buco era doppio: la categoria mancava, e l'elenco «Cosa non si tocca mai» (§8e) stava
+**dopo** i comandi senza filtrarli.
+
+- **Nuova categoria nel §8e: i branch di ambiente** (`production`, `staging` e simili).
+- **La lista `KEEP` si costruisce nel §8a**, prima di ogni lista: nomi noti (ambiente e manutenzione),
+  più i rami che il `CLAUDE.md` del repo protegge e quelli che un workflow segue o muove (`grep` su
+  `branches:` e `git push` in `.github/workflows/`). I comandi del §8b la tolgono con `grep -vxE`,
+  il §8c la salta.
+- **Perché i nomi noti anche senza prova:** escludere per errore costa un branch che resta lì;
+  includere per errore spegne un ambiente. L'errore che si sceglie è il primo.
+- **Perché non basta la regola del §0** («la documentazione del repo vince»): parla di come si
+  rilascia, e un agente al §8 non torna a rileggerla per la pulizia. Il filtro dentro il comando non
+  dipende dal ricordarsene.
+
+Provato in sola lettura su tempio-portal, simulando il default dopo il merge dell'epic: la lista
+vecchia conteneva `origin/production`, la nuova no. Nessun riferimento a Linear.
+
+Versione del plugin **3.7.2**.
+
 ## Aperti — stato alla pausa del 2026-09-28
 
 **Fatto:** sette skill consolidate, formato `skills/<nome>/SKILL.md`, plugin `dnz` v2.0.0 pubblicato

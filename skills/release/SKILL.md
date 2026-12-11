@@ -275,6 +275,19 @@ DEF=$(git symbolic-ref --short refs/remotes/origin/HEAD | sed 's|^origin/||')
 tuo: rimuove puntatori a cose già sparite. Senza questo, la lista dei passi seguenti è una
 fotografia vecchia e proporrai di cancellare roba già cancellata.
 
+Poi la **lista dei protetti**, `KEEP`: i branch che i passi seguenti non propongono mai (perché, al
+§8e). Si costruisce **adesso**, prima di ogni lista, perché un branch di ambiente come `production`
+avanza solo copiando il default: per git è sempre «mergiato», finisce nel gruppo dei sicuri del §8b
+e `-d` non lo ferma.
+
+```bash
+grep -nE 'branches:|git push' .github/workflows/*.y*ml 2>/dev/null   # rami che un deploy segue o muove
+KEEP='production|prod|staging|live|gh-pages|release/.*|hotfix/.*|v[0-9]+\.x'
+```
+
+Aggiungi a `KEEP` ogni ramo che il `CLAUDE.md` del repo dichiara da non toccare e ogni ramo, oltre al
+default, che compare in quel `grep`. Se ne aggiungi, dillo in una riga.
+
 ### 8b — I tag di salvataggio e i mergiati: sicuri, conferma unica
 
 **Prima i tag `pre-collassamento-*`** di `/dnz:squash-story`, se ne sono rimasti: di solito li toglie
@@ -295,8 +308,10 @@ Presentali insieme ai branch mergiati: **una sola conferma per tutto il gruppo**
 **Poi i branch mergiati.**
 
 ```bash
-git branch --merged "$DEF"    | grep -vE "^\*|^ *$DEF\$"
-git branch -r --merged "$DEF" | grep -vE "origin/HEAD|origin/$DEF\$"
+git branch --merged "$DEF" --format='%(refname:short)' \
+  | grep -vxE "$DEF|$(git branch --show-current)|$KEEP"
+git branch -r --merged "$DEF" --format='%(refname:short)' | sed 's|^origin/||' \
+  | grep -vxE "HEAD|origin|$DEF|$KEEP"
 ```
 
 Il contenuto di questi branch è già nel default. Presenta la lista e chiedi **una sola conferma per
@@ -318,6 +333,7 @@ sicuri: quello che contengono esiste solo lì.
 ```bash
 git for-each-ref --sort=committerdate \
   --format='%(committerdate:short)  %(refname:short)  %(upstream:track)' refs/heads/
+# salta il default, il corrente e quelli in $KEEP
 
 git log "$DEF..<branch>" --oneline | wc -l    # quanto lavoro unico contiene
 git log "$DEF..<branch>" --oneline | head -5  # e di che si tratta
@@ -362,7 +378,12 @@ vince**: non rifare a mano un lavoro che la piattaforma fa già, e non litigare 
   proporli è rumore;
 - i branch di **manutenzione** (`release/*`, `hotfix/*`, `v1.x` e simili): sono vecchi per
   costruzione, non morti. Se il repo ne ha, escludili dalla ricerca invece di riproporli a ogni
-  rilascio.
+  rilascio;
+- i branch di **ambiente** (`production`, `staging` e simili): un deploy li segue e di solito li muove
+  un workflow, non una persona. Sono sempre «mergiati» per costruzione: cancellarli spegne un
+  ambiente, non pulisce niente.
+
+Le ultime due categorie stanno in `KEEP` (§8a), e lì entra anche quello che il repo dichiara da sé.
 
 Se non c'è niente da cancellare, **dillo in una riga e basta**: la pulizia che non serve non merita
 un report.
