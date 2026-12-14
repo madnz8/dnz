@@ -56,6 +56,11 @@ parte; al §5 le elenchi.
 
 Poi dividi il resto:
 
+- **Prima di tutto, ciò che ferma i giri automatici**: una prova instabile, un controllo che fallisce
+  senza colpa della storia. Non va nel registro, anche se ha un `id` nella board o c'è già: lì
+  aspetterebbe uno sweep e intanto `bmad-loop` si ferma e rinvia storie giuste. Diventa un punto
+  della storia di correzione della retro, o una storia nuova (§4), e al §2 lo mostri per primo. Se
+  ha già una voce nel registro, al §5 la indichi da chiudere quando la storia è fatta.
 - **Già nel registro, o ci arriverà da sola.** In v6, le azioni che nella board hanno un `id`
   (`epic-N-retro-item-…`), perché le copia `bmad-loop`, e le domande che coincidono con una di
   quelle: arriveranno dallo sweep. In v6 e in v7, ciò che il registro ha già: cerca nel registro **e

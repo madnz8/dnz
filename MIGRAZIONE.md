@@ -340,6 +340,28 @@ aggiungere, nella stessa sessione o dopo:
 > `printf '<chiave>\n' | bmad-loop decisions` e controlla con `bmad-loop decisions --list` che sia
 > sparita quella giusta; se non va, dillo nella sessione di `dnz`.
 
+## tempio-portal: le prove che fermano i giri (2026-12-14, plugin 3.9.1)
+
+Dalla 3.9.1 `resolve-epic-retro` non manda più al registro ciò che ferma i giri automatici. Le regole
+per trovare e correggere una prova instabile invece non stanno nella skill: vanno nel `CLAUDE.md` di
+tempio. Prompt da incollare nella sessione di tempio-portal:
+
+> Due prove della retro di E03 sono instabili (leggono uno spazio di file finto condiviso, oltre i
+> 20 s) e hanno fermato un giro di `bmad-loop`. La causa: lo spazio di prova è condiviso, non si svuota
+> mai e contiene più di 10.000 file lasciati dalle prove.
+>
+> 1. Nel `CLAUDE.md`, aggiungi una sezione sulle prove con queste regole. Una prova instabile si
+>    corregge subito, non si rinvia, perché ferma i giri automatici. La causa si cerca prima in uno
+>    stato condiviso che le prove non puliscono (un contenitore che resta acceso, un database, uno
+>    spazio di file, una casella di posta finta) e nelle date calcolate sull'ora del momento. Ogni
+>    prova usa uno spazio suo (un prefisso o una cartella unica per giro) e alla fine lo pulisce.
+>    Mai svuotare uno spazio condiviso: può rompere un giro che sta andando in un'altra cartella di
+>    lavoro. Mai alzare i tempi o ripetere la prova: nascondono il problema.
+> 2. Se le due voci sono nel registro dei rinvii, non chiuderle ora. Apri la correzione come storia,
+>    o come punto della storia di correzione della retro, con lo strumento di BMAD. Chiudi le voci con
+>    `/dnz:deferred-triage` quando la storia è fatta.
+> 3. Un commit per il `CLAUDE.md`: `docs: regole per le prove che condividono stato`.
+
 ## Le tre copie a livello utente
 
 `~/.claude/commands/dnz/` contiene ancora `journal.md`, `merge.md` e `release.md`, non versionate.

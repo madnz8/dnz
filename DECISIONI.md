@@ -1614,6 +1614,25 @@ ripetere il giro finale (oggi `false` in tutti e tre i repo).
 
 Nessun riferimento nuovo a Linear. Versione del plugin **3.9.0**.
 
+## 2026-12-14 — `resolve-epic-retro`: ciò che ferma i giri non va nel registro
+
+Da tempio-portal. La retro di E03 aveva visto due prove instabili; la skill le ha portate nel registro
+con gravità `low`. Il giro dopo di `bmad-loop` si è fermato su una di quelle e ha rinviato una storia
+giusta. Il registro è il posto delle cose che possono aspettare uno sweep, e questa non poteva.
+
+- **§1:** prima di ogni altra divisione, ciò che ferma i giri automatici (una prova instabile, un
+  controllo che fallisce senza colpa della storia) diventa un punto della storia di correzione della
+  retro o una storia nuova (§4), anche se in v6 ha un `id` nella board o è già nel registro. Al §2 si
+  mostra per primo.
+- **Fuori dalla skill, scelto con l'utente:** dove cercare la causa (stato condiviso fra le prove,
+  date sull'ora del momento) e come correggerla (spazio proprio per ogni giro e pulizia alla fine, mai
+  svuotare lo spazio condiviso, mai alzare i tempi o ripetere la prova). Sono regole di chi scrive le
+  prove, non dello smistamento, e vengono da un repo solo: vanno nel `CLAUDE.md` di tempio
+  (`MIGRAZIONE.md`). Se si ripresenta altrove, si riconsidera.
+
+**Non provato:** un giro vero dopo la modifica. Nessun riferimento a Linear. Versione del plugin
+**3.9.1**.
+
 ## Aperti — stato alla pausa del 2026-09-28
 
 **Fatto:** sette skill consolidate, formato `skills/<nome>/SKILL.md`, plugin `dnz` v2.0.0 pubblicato
