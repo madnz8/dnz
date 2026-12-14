@@ -27,7 +27,12 @@ se la rovesci, aggiungi una voce datata che dice cosa cambia e perché, senza ca
   ticket coperto in parte, commenti di riga aperti) restano il freno. `create-ticket-linear` scrive su
   Linear solo dopo l'ok dell'utente; `create-branch` non pusha; `superplane` legge e basta (`sp`, solo
   su rings); `deferred-sweep-epic` lancia lo sweep solo dopo l'ok sugli id e sul costo;
-  `resolve-epic-retro` cambia `epics.md` solo con `bmad-correct-course`, dopo le risposte dell'utente.
+  `resolve-epic-retro` cambia le storie solo con lo strumento di BMAD (v6 `bmad-correct-course` su
+  `epics.md`, v7 la PO `bmad-agent-po`), dopo le risposte dell'utente, e in v7 aggiunge al registro
+  dei rinvii le voci della retro solo dopo l'ok.
+- `resolve-epic-retro`, `deferred-sweep-epic`, `deferred-triage` e `squash-story` valgono per BMAD v6
+  e v7: il §0 riconosce la versione e da lì sa dove stanno report della retro, storie e registro; se
+  non ne riconosce nessuna si ferma.
 - `commit` è la fonte unica delle convenzioni dei messaggi: `merge`, `squash-story` e
   `deferred-triage` rimandano lì invece di ripeterle. Una regola sui messaggi si cambia in `commit`.
 - `journal` è l'unica skill con un hook nel frontmatter: `check-entry.sh` (PostToolUse su `Write|Edit`)

@@ -49,7 +49,7 @@ sono compatibili con questo principio.
 | `create-branch` | ✅ 2026-11-06 | nuova; apre il branch, invocabile dal modello |
 | `superplane` | ✅ 2026-11-18 | nuova; sola lettura di SuperPlane con `sp`, confronto con Linear |
 | `deferred-sweep-epic` | ✅ 2026-11-21 | da atala (`dnz-sweep-epic`); sceglie i DW di un'epic e lancia `bmad-loop sweep --only` |
-| `resolve-epic-retro` | ✅ 2026-11-23 | nuova; chiude la retro prima dello sweep, storie future con `bmad-correct-course` |
+| `resolve-epic-retro` | ✅ 2026-11-23 | nuova; chiude la retro prima dello sweep, storie future con `bmad-correct-course` (v6) o la PO (v7, dal 2026-12-14) |
 
 ## Decisioni
 
@@ -1459,6 +1459,75 @@ Provato in sola lettura su tempio-portal, simulando il default dopo il merge del
 vecchia conteneva `origin/production`, la nuova no. Nessun riferimento a Linear.
 
 Versione del plugin **3.7.2**.
+
+## 2026-12-14 — le skill di BMAD valgono anche per v7
+
+Da tempio-portal, BMAD v7 con l'albero dei ticket: `resolve-epic-retro` cercava
+`implementation-artifacts/epic-N-retro-*.md`, la board con `action_items` e `bmad-correct-course`, e
+non trovava niente. In v7 la retro sta nella cartella dell'epic (`<slug>-retrospective.md`), le storie
+in `tickets/` con `tickets.toml` e `tickets.py`, il registro nella cartella dell'initiative, ed epic e
+storie le cambia la PO (`bmad-agent-po`). L'utente ha dovuto scrivere a mano nel registro i rinvii
+della retro dell'E02.
+
+**Verificato nel sorgente di `bmad-loop` 0.13.2**, ed è il fatto che decide il resto: in v7
+`_ingest_retro_action_items` non legge niente (`ingest_cause="no-board"`, «its retro action items are
+prose in the epic retrospective, which nothing can read as records»). Il registro sta
+nell'initiative attiva (`deferredwork.py`). Quindi in v7 **nessuno strumento porta la retro nel
+registro**, e la divisione «allo sweep / qui» del 2026-11-23 non ha una metà.
+
+- **Le skill parlano per concetti** (il report della retro, l'elenco delle storie, il registro dei
+  rinvii, chi modifica le storie), e il §0 ha una tabella v6 / v7 che li traduce in percorsi. v6 si
+  riconosce da `implementation-artifacts/` con `sprint-status.yaml`, v7 da `initiative-*/tickets/`
+  e `tickets.py`. **Nessuna delle due: ci si ferma.** La tabella è ripetuta nelle due skill della
+  retro, perché ognuna deve reggersi da sola (2026-11-23).
+- **Le regole di v6 restano, con l'equivalente v7 accanto**: `epics.md` solo con
+  `bmad-correct-course` (v6), ticket e storie solo con la PO (v7). Sempre nella conversazione
+  principale: anche la PO è interattiva.
+- **In v7 `resolve-epic-retro` scrive nel registro** (nuovo §3). **Rovescia per v7** il «non scrive
+  nel registro» del 2026-11-23, che reggeva solo perché `bmad-loop` copiava le azioni con `id`. Solo
+  voci nuove, nel formato di `deferred-work-format.md` (che ammette voci scritte a mano), con il
+  controllo dei doppioni, dopo l'ok dell'utente nello stesso messaggio delle domande, e con
+  `bmad-loop validate` dopo. `origin: retro action item <slug> <id dell'azione>, <data>` e
+  `source_spec:` sul report: lo script le riconosce dallo slug. Proposta mia, poi confermata dall'utente. In v6 non cambia niente.
+- **La divisione parte dal responsabile che la retro dà a ogni azione** (deciso con l'utente). Il
+  modello di `bmad-retrospective` chiede azioni «owned», ma non fissa la forma: in tempio è una
+  colonna «Chi» con parole libere («Daniele», «Sofia, con Daniele», «ciclo di sviluppo»,
+  «`/dnz:deferred-sweep-epic`»). Quindi la skill cerca il responsabile in qualunque forma e lo usa
+  come primo indizio, non come regola: se manca o contraddice il testo decide dal testo, e dice dove
+  si è scostata dalla retro. Scelta con l'utente anche la scrittura nel registro (punto sopra), contro
+  l'alternativa di preparargli il testo da incollare: decide lui in entrambi i casi, ma così la copia
+  non tocca a lui e il risultato si controlla.
+- **`deferred-sweep-epic` in v7**: §1 con `tickets.py status <slug>`; il §2b non lancia il giro che
+  copia le azioni (non le copierebbe) e, se la retro non ha voci nel registro, chiede se lanciare
+  prima `resolve-epic-retro`, senza scriverle lei.
+- **`select_deferred.py --tickets <tickets.toml dell'initiative>`.** In v7 l'epic N è l'`id` di un
+  `[[epic]]`, e le voci la nominano con lo **slug** nel percorso (`tickets/<slug>/…`), non con un
+  numero. Lo script legge `id` e `slug` (un sottoinsieme di TOML, come per la board) e riconosce lo
+  slug come parola intera, più `E<N>` ed `epic N`. **I pattern numerici di v6 in v7 non si usano**:
+  `epic-70-30-e-stima-dell-iva` avrebbe dato le epic 70 e 30. Uno slug prefisso di un altro
+  (`epic-x` e `epic-x-bis`) non prende le voci dell'altro. Il registro di default diventa quello
+  dell'initiative; `--board` con `--tickets` è un errore; un'epic che il file non ha esce con 1. Al
+  posto delle due righe sulla board ne stampa due v7: niente board, e quante voci dell'epic vengono
+  dalla retro (di qualunque stato).
+- **I piani dei gruppi in v7 si chiamano `plan-dw-<nome>.md`**, non `spec-dw-`: trovato provando lo
+  script sul registro vero, dove tre voci risultavano di nessuna epic. Ora la catena li segue.
+- **`squash-story`**: in v7 l'SHA di partenza è `baseline_revision:` nel piano della storia, non
+  `baseline_commit:` nel file della storia (verificato su tempio). **`deferred-triage`**: il §0 trova il
+  registro anche in v7. Il comando che verifica l'SHA accetta tutti e due i campi e toglie le
+  virgolette, che in v7 ci sono: provato su un piano di tempio. Verificati in `tickets.py` lo stato
+  `dropped` e dove si legge l'initiative attiva (`[core] active_initiative`, di solito in
+  `_bmad/custom/config.user.toml`; senza, la sola initiative presente).
+- **Descrizioni** senza nomi di file di v6: `resolve-epic-retro` non dice più `epics.md`, lo sweep
+  dice «v6 o v7».
+
+**Prova.** 52 test (`select_deferred.test.py`): i 10 nuovi di v7 scritti prima e falliti prima del
+codice. Su tempio-portal, in sola lettura: epic 2 → 12 certe, fra cui le 11 voci della retro E02
+scritte a mano, e DW-30…32 via i piani dei gruppi; epic 1 → 5 certe. Resta di nessuna epic DW-13: il
+suo gruppo ha un nome nel `triage.json` e un altro nel piano, e lo script non indovina. **Non
+provato:** un giro vero di `resolve-epic-retro` in v7 (il §3 che scrive nel registro, la PO lanciata
+dalla skill); lo sweep v7 da capo con la skill.
+
+Nessun riferimento nuovo a Linear. Versione del plugin **3.8.0**.
 
 ## Aperti — stato alla pausa del 2026-09-28
 

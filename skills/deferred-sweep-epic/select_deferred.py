@@ -1,21 +1,29 @@
 """Elenca le voci aperte di deferred-work.md (formato `### DW-<n>:` di bmad-loop) di un'epic.
 
 Uso: python3 -I select_deferred.py <epic> [--ledger PERCORSO] [--runs CARTELLA]
-                                         [--board PERCORSO] [--exclude TESTO ...]
+                                         [--board PERCORSO | --tickets PERCORSO]
+                                         [--exclude TESTO ...]
 
 Una voce è dell'epic N quando `source_spec:` o `origin:` nominano una sua storia o l'epic
 stessa (`spec-N-…`, `N-M-slug`, `story N-M`, `epic-N`, `Epic N`, `epica N`). Una voce nata da
 un altro rinvio e senza epic sua eredita le epic delle voci da cui viene, anche su più livelli:
 il rimando è `DW-24` nell'`origin:`, `spec-dw-24-…` nella `source_spec:`, oppure
-`spec-dw-<nome-del-gruppo>.md`, che si risolve con i `triage.json` dei giri di bmad-loop
+`spec-dw-<nome-del-gruppo>.md` (in v7 `plan-dw-…`), che si risolve con i `triage.json` dei giri di bmad-loop
 (`--runs`, di default `.bmad-loop/runs`). Le voci che citano l'epic solo in `reason:` o
 `location:` sono «dubbie» e non vanno mai nello sweep da sole.
 
-Controlla anche la board (`sprint-status.yaml`, `--board`): le azioni della retro dell'epic in
+In BMAD v6 controlla anche la board (`sprint-status.yaml`, `--board`): le azioni della retro dell'epic in
 `action_items:` con un `id` e non `done` che non sono ancora nel registro (nessuna voce con
 `origin: retro action item <id>`, di qualunque stato). Sono quelle che `bmad-loop` copia nel
 registro all'inizio di un giro di sweep nuovo, con gli stessi criteri. Le azioni senza `id`
 `bmad-loop` non le copia mai: si contano a parte.
+
+In un progetto BMAD v7 (`--tickets`, il `tickets.toml` dell'initiative) l'epic è il suo `id`
+in quel file, e una voce è sua quando `source_spec:` o `origin:` contengono il suo slug come
+parola intera (`tickets/<slug>/…`, `<slug>-retrospective.md`), oppure `E<N>` / `epic N`. I
+numeri dentro uno slug (`epic-70-30-…`) non contano. Il registro di default diventa
+`deferred-work.md` dell'initiative. In v7 non c'è board, e `bmad-loop` non copia le azioni della
+retro: lo script conta le voci dell'epic che vengono dalla retro, di qualunque stato.
 
 `--exclude` toglie le voci il cui `origin:` contiene quel testo: serve ai repo con track che
 hanno numeri di epic omonimi (il repo lo dice nel suo CLAUDE.md).
@@ -54,7 +62,7 @@ EPIC_LOOSE = [
 ]
 PARENT_IN_ORIGIN = re.compile(r"\bDW-(\d+)\b")
 PARENT_IN_SPEC = re.compile(r"\bdw-(\d+)(?![a-z0-9])", re.IGNORECASE)
-BUNDLE_SPEC = re.compile(r"\bspec-dw-([a-z0-9][a-z0-9-]*?)\.md")
+BUNDLE_SPEC = re.compile(r"\b(?:spec|plan)-dw-([a-z0-9][a-z0-9-]*?)\.md")
 TOP_KEY = re.compile(r"[^\s#-][^:]*:")
 ITEM_START = re.compile(r"(\s*)- ")
 ITEM_KEY = re.compile(r"\s*(?:- )?(id|epic|status):[ \t]*(.*?)\s*$")
@@ -62,6 +70,13 @@ QUOTED = re.compile(r"""("[^"]*"|'[^']*')""")
 COMMENT = re.compile(r"\s+#.*$")
 RETRO_ID_EPIC = re.compile(r"epic-(\d+)-retro-item-")
 RETRO_ORIGIN = "retro action item "
+V7_NUMBERED = [
+    re.compile(r"\bE0*(\d+)\b"),
+    re.compile(r"\bepica? (\d+)\b", re.IGNORECASE),
+]
+TOML_TABLE = re.compile(r"\[")
+TOML_EPIC = re.compile(r"\[\[\s*epic\s*\]\]")
+TOML_KEY = re.compile(r"""\s*(id|slug)\s*=\s*(?:(\d+)|"([^"]*)"|'([^']*)')\s*(?:#.*)?$""")
 
 
 @dataclass(frozen=True)
@@ -138,8 +153,51 @@ def numbers(patterns: list[re.Pattern], text: str) -> frozenset[int]:
     return frozenset(int(n) for p in patterns for n in p.findall(text))
 
 
-def own_epics(entry: Entry) -> frozenset[int]:
-    return numbers(EPIC_STRUCTURED, entry.get("source_spec") + " " + entry.get("origin"))
+def read_epics(text: str) -> dict[int, str]:
+    """`id` -> `slug` delle tabelle `[[epic]]` di un tickets.toml. Basta un sottoinsieme di TOML:
+    chiavi `id` e `slug` su una riga, nella tabella `[[epic]]` che le contiene."""
+    epics: dict[int, str] = {}
+    current: Optional[dict[str, str]] = None
+
+    def close() -> None:
+        if current and current.get("id", "").isdigit() and current.get("slug"):
+            epics[int(current["id"])] = current["slug"]
+
+    for raw in text.split("\n"):
+        row = raw.rstrip("\r")
+        if TOML_TABLE.match(row):
+            close()
+            current = {} if TOML_EPIC.match(row) else None
+            continue
+        found = TOML_KEY.match(row)
+        if current is not None and found:
+            value = next(g for g in found.groups()[1:] if g is not None)
+            current.setdefault(found.group(1), value)
+    close()
+    return epics
+
+
+@dataclass(frozen=True)
+class Scheme:
+    """Come si riconosce un'epic: per numero (v6) o per slug e `id` (v7, `slugs` non vuoto)."""
+    slugs: Mapping[int, "re.Pattern[str]"] = MappingProxyType({})
+
+    @classmethod
+    def v7(cls, epics: Mapping[int, str]) -> "Scheme":
+        return cls(MappingProxyType({
+            n: re.compile(r"(?<![\w-])" + re.escape(slug) + r"(?=$|-retrospective\b|[^\w-])")
+            for n, slug in epics.items()}))
+
+    def epics(self, text: str, loose: bool = False) -> frozenset[int]:
+        if not self.slugs:
+            return numbers(EPIC_LOOSE if loose else EPIC_STRUCTURED, text)
+        found = {n for n, slug in self.slugs.items() if slug.search(text)}
+        found |= numbers(V7_NUMBERED, text) & self.slugs.keys()
+        return frozenset(found)
+
+
+def own_epics(entry: Entry, scheme: Scheme) -> frozenset[int]:
+    return scheme.epics(entry.get("source_spec") + " " + entry.get("origin"))
 
 
 def parents(entry: Entry, bundles: Mapping[str, list[str]]) -> list[str]:
@@ -161,7 +219,8 @@ def inherited_epics(entry: Entry, ctx: "Context", seen: frozenset[str] = frozens
         parent = ctx.by_id.get(parent_id)
         if parent is None or parent_id in seen or parent_id in ctx.excluded:
             continue
-        epics = own_epics(parent) or inherited_epics(parent, ctx, seen | {entry.id})[0]
+        epics = (own_epics(parent, ctx.scheme)
+                 or inherited_epics(parent, ctx, seen | {entry.id})[0])
         if epics:
             found |= epics
             via.append(parent_id)
@@ -173,6 +232,7 @@ class Context:
     by_id: Mapping[str, Entry]
     excluded: frozenset[str]
     bundles: Mapping[str, list[str]]
+    scheme: Scheme
 
 
 def notes_for(entry: Entry, epic: int, epics: frozenset[int], via: list[str]) -> list[str]:
@@ -189,11 +249,12 @@ def notes_for(entry: Entry, epic: int, epics: frozenset[int], via: list[str]) ->
 
 
 def classify(entries: list[Entry], epic: int, exclude: list[str],
-             bundles: Mapping[str, list[str]]) -> dict:
+             bundles: Mapping[str, list[str]], scheme: Scheme) -> dict:
     ctx = Context(
         by_id={e.id: e for e in entries},
         excluded=frozenset(e.id for e in entries if any(x in e.get("origin") for x in exclude)),
         bundles=bundles,
+        scheme=scheme,
     )
     result = {"certe": [], "dubbie": [], "orfane": [], "escluse": 0}
     for e in entries:
@@ -202,12 +263,12 @@ def classify(entries: list[Entry], epic: int, exclude: list[str],
         if e.id in ctx.excluded:
             result["escluse"] += 1
             continue
-        epics, via = own_epics(e), []
+        epics, via = own_epics(e, scheme), []
         if not epics:
             epics, via = inherited_epics(e, ctx)
         if epic in epics:
             result["certe"].append((e, notes_for(e, epic, epics, via)))
-        elif epic in numbers(EPIC_LOOSE, e.get("reason") + " " + e.get("location")):
+        elif epic in scheme.epics(e.get("reason") + " " + e.get("location"), loose=True):
             result["dubbie"].append((e, notes_for(e, epic, frozenset({epic}), [])))
         if not epics:
             result["orfane"].append(e)
@@ -279,6 +340,20 @@ def retro_check(board: Path, entries: list[Entry], epic: int) -> list[str]:
     ]
 
 
+def retro_v7(entries: list[Entry], epic: int, scheme: Scheme) -> list[str]:
+    """In v7 non c'è board: le azioni della retro entrano nel registro solo se qualcuno le
+    scrive. Si contano le voci dell'epic che vengono dalla retro, di qualunque stato."""
+    mine = [e.id for e in entries
+            if epic in own_epics(e, scheme)
+            and ("retro" in e.get("origin").casefold()
+                 or "-retrospective" in e.get("source_spec"))]
+    return [
+        "Retro: v7, nessuna board: bmad-loop non copia le azioni nel registro",
+        f"Voci della retro dell'epic nel registro: {len(mine)}"
+        + (f" ({', '.join(mine)})" if mine else ""),
+    ]
+
+
 def line(entry: Entry, notes: list[str]) -> str:
     parts = [entry.id, entry.get("severity") or "?", entry.title]
     parts += [f"[{n}]" for n in notes]
@@ -305,20 +380,39 @@ def report(path: Path, entries: list[Entry], result: dict, retro: list[str]) -> 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Voci aperte di deferred-work.md di un'epic.")
     parser.add_argument("epic", type=int, help="numero dell'epic")
-    parser.add_argument("--ledger", default=DEFAULT_LEDGER, help="percorso del registro")
+    parser.add_argument("--ledger", help="percorso del registro (di default quello di v6, "
+                        "o quello dell'initiative con --tickets)")
     parser.add_argument("--runs", default=DEFAULT_RUNS,
                         help="cartella dei giri di bmad-loop, per i nomi dei gruppi")
-    parser.add_argument("--board", default=DEFAULT_BOARD,
-                        help="sprint-status.yaml, per le azioni della retro")
+    parser.add_argument("--board", help="sprint-status.yaml, per le azioni della retro (v6)")
+    parser.add_argument("--tickets", help="tickets.toml dell'initiative: progetto BMAD v7")
     parser.add_argument("--exclude", action="append", default=[],
                         help="testo dell'origin: che toglie la voce (ripetibile)")
     args = parser.parse_args()
     if any(not x for x in args.exclude):
         parser.error("--exclude vuoto escluderebbe ogni voce")
+    if args.tickets and args.board:
+        parser.error("--board è di BMAD v6, --tickets di v7: non insieme")
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
 
-    path = Path(args.ledger)
+    scheme = Scheme()
+    if args.tickets:
+        tickets = Path(args.tickets)
+        try:
+            epics = read_epics(tickets.read_text(encoding="utf-8", errors="replace"))
+        except OSError as err:
+            print(f"tickets.toml illeggibile: {tickets} ({err})", file=sys.stderr)
+            return 1
+        if args.epic not in epics:
+            print(f"l'epic {args.epic} non è fra gli [[epic]] di {tickets} "
+                  f"(id presenti: {', '.join(map(str, sorted(epics))) or 'nessuno'})",
+                  file=sys.stderr)
+            return 1
+        scheme = Scheme.v7(epics)
+    default_ledger = (Path(args.tickets).parent.parent / "deferred-work.md"
+                      if args.tickets else Path(DEFAULT_LEDGER))
+    path = Path(args.ledger) if args.ledger else default_ledger
     if not path.is_file():
         print(f"registro non trovato: {path}", file=sys.stderr)
         return 1
@@ -332,8 +426,9 @@ def main() -> int:
         print(f"nessuna voce `### DW-<n>:` in {path}: non è il formato di bmad-loop",
               file=sys.stderr)
         return 1
-    result = classify(entries, args.epic, args.exclude, read_bundles(Path(args.runs)))
-    retro = retro_check(Path(args.board), entries, args.epic)
+    result = classify(entries, args.epic, args.exclude, read_bundles(Path(args.runs)), scheme)
+    retro = (retro_v7(entries, args.epic, scheme) if args.tickets
+             else retro_check(Path(args.board or DEFAULT_BOARD), entries, args.epic))
     print(report(path, entries, result, retro))
     return 0
 

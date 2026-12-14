@@ -39,7 +39,8 @@ Questa operazione **sostituisce tutti i commit del branch**. Non li modifica: ne
 lo stesso albero. Ogni SHA a valle del punto di partenza muore, e gli appunti che li citano
 diventano puntatori nel vuoto:
 
-- `baseline_commit:` nel frontmatter delle story → **si scrive giusto durante la ricostruzione**
+- `baseline_commit:` nel frontmatter delle story (in BMAD v7 `baseline_revision:` nei piani,
+  `*-plan.md`) → **si scrive giusto durante la ricostruzione**
   (passo 4), non si ripara dopo;
 - il corpo della PR → **si riscrive** (passo 7);
 - `commits: [...]` negli stati di pipeline e gli SHA nei loro report → **restano orfani**: un report
@@ -66,7 +67,9 @@ gh repo view --json nameWithOwner -q .nameWithOwner
 - **Il comando di verifica** — `package.json` → `scripts`, `Makefile`, `justfile`. Serve al passo 5.
 - **Il tracker, se c'è** (Linear, Jira, GitHub Issues, o nessuno). Serve al passo 2, e **se non c'è
   non è un problema**.
-- **Ci sono file di story con `baseline_commit`?** Serve al passo 4.
+- **Ci sono file di story con l'SHA di partenza?** In BMAD v6 è `baseline_commit:` nel file della
+  story; in v7 `baseline_revision:` nel piano della storia (`*-plan.md`, sotto
+  `_bmad-output/initiative-*/tickets/`). Serve al passo 4.
 
 ## Precondizioni (hard-stop se falliscono)
 
@@ -149,7 +152,7 @@ Due vincoli che decidono ordine e forma:
   porta e il suo scrittore prima di chi li usa. Sbagliare l'ordine produce commit che non compilano
   singolarmente — una history che non si può bisecare.
 - **L'impalcatura non è un gruppo.** Gli artefatti di processo (stati di pipeline, report di run,
-  flip di sprint-status) non descrivono il prodotto: finiscono in **un solo** commit in coda, o
+  cambi di stato delle storie, nella board o nei loro file) non descrivono il prodotto: finiscono in **un solo** commit in coda, o
   dentro il gruppo che li ha generati. Mai uno per ciascuno.
 
 ### Quando due gruppi toccano lo stesso file
@@ -220,15 +223,17 @@ MSG
 L'ultimo gruppo può usare `git add -A` per raccogliere ciò che resta — **solo dopo** aver verificato
 con `git status` che ciò che resta è davvero quel gruppo.
 
-### `baseline_commit`, se ci sono file di story
+### L'SHA di partenza, se ci sono file di story
 
-Il frontmatter dichiara `baseline_commit: <sha>` — l'albero **prima** che il codice di quella story
+Il campo è `baseline_commit:` nel file della story (v6) o `baseline_revision:` nel piano della
+storia (v7); qui sotto `<campo>` e `<file>` sono quelli che hai trovato al passo 0. Il frontmatter
+dichiara `<campo>: <sha>` — l'albero **prima** che il codice di quella story
 atterrasse. Ricostruendo, **lo scrivi giusto mentre procedi** invece di ripararlo dopo: quando stai
 per committare il gruppo di una story, il valore corretto è l'SHA del commit appena fatto (oppure
 `$BASE`, se quella story è il primo gruppo).
 
 ```bash
-git rev-parse HEAD     # <- il baseline_commit della story che stai per committare
+git rev-parse HEAD     # <- l'SHA di partenza della story che stai per committare
 ```
 
 Scrivilo nel file e mettilo in staging insieme al resto del gruppo. **È il guadagno più grosso di
@@ -239,7 +244,7 @@ Alla fine verifica che ogni valore sia vivo e sia quello giusto, **uno per uno**
 su un glob, perché l'ordine dell'output non è quello che ti aspetti:
 
 ```bash
-git cat-file -e "$(grep -m1 '^baseline_commit:' <story-file> | awk '{print $2}')^{commit}"
+git cat-file -e "$(grep -m1 -E '^(baseline_commit|baseline_revision):' <file> | awk '{print $2}' | tr -d "'\"")^{commit}"
 ```
 
 ## 5 — Il gate che dimostra che non hai perso niente

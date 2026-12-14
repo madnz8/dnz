@@ -92,8 +92,13 @@ cosa fanno i passi 1, 3, 4 e 5.
 
 ### Il registro
 
-Di norma `_bmad-output/implementation-artifacts/deferred-work.md`. Se non c'è, o è vuoto,
-**fermati**: non c'è niente da triare, e non è un errore da sistemare.
+Dipende dalla versione di BMAD: in v6 (`_bmad-output/implementation-artifacts/` con
+`sprint-status.yaml`) è `implementation-artifacts/deferred-work.md`; in v7
+(`_bmad-output/initiative-*/tickets/` e `tickets.py`) è `deferred-work.md` nella cartella
+dell'initiative, quella attiva se ce n'è più d'una (`[core] active_initiative` nella
+configurazione di BMAD, di solito `_bmad/custom/config.user.toml`; se non è scritta, chiedi). Se il `CLAUDE.md` del repo o la configurazione di BMAD dicono un
+altro percorso, vale quello. Se non c'è, o è vuoto, **fermati**: non c'è niente da triare, e non è
+un errore da sistemare.
 
 ### Il formato, prima di tutto
 

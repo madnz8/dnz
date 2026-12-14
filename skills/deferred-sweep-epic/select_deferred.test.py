@@ -431,5 +431,136 @@ other_key: 1
 """
 
 
+# BMAD v7 (tempio-portal): l'epic ha un `id` e uno slug nel tickets.toml dell'initiative, e le
+# voci la nominano con il percorso della cartella (`tickets/epic-<slug>/…`). Uno slug può
+# contenere numeri (`epic-70-30-…`) ed essere il prefisso di un altro (`epic-la-serata-bis`).
+TICKETS_TOML = """\
+# Gli epic dell'iniziativa. Gli `id` sono permanenti.
+
+[[epic]]
+id = 1
+slug = "epic-fondamenta-del-portale"
+title = "Fondamenta del portale"
+
+[[epic]]
+id = 2
+slug = "epic-la-serata"
+title = "La serata"
+after = [{ epic = 1, needs = "il primo momento" }]
+
+[[epic]]
+id = 7
+slug = "epic-70-30-e-stima-dell-iva"
+
+[[epic]]
+id = 8
+slug = 'epic-la-serata-bis'
+"""
+
+V7 = (
+    entry(1, "Della 1", status="open", severity="low",
+          origin="migrated from legacy ledger (revisione della storia 1, 2026-12-10), 2026-12-12",
+          source_spec="_bmad-output/initiative-x/tickets/epic-fondamenta-del-portale/tickets/"
+                      "story-uno-plan.md")
+    + entry(2, "Della serata", status="open", severity="medium",
+            origin="spec-deferred 0d5d1702fa1c",
+            source_spec="`tickets/epic-la-serata/tickets/story-due-plan.md`")
+    + entry(3, "Dalla retro della serata", status="open", severity="medium",
+            origin="retro E02 (2026-12-13)",
+            source_spec="`tickets/epic-la-serata/epic-la-serata-retrospective.md`")
+    + entry(4, "Dell'IVA", status="open", severity="low", origin="spec-deferred 1",
+            source_spec="`tickets/epic-70-30-e-stima-dell-iva/tickets/story-tre-plan.md`")
+    + entry(5, "Della serata bis", status="open", severity="low", origin="spec-deferred 2",
+            source_spec="`tickets/epic-la-serata-bis/tickets/story-quattro-plan.md`")
+    + entry(6, "Figlia della 2", status="open", severity="low", origin="review di DW-2")
+    + entry(7, "Citata nel motivo", status="open", severity="low", origin="spec-deferred 3",
+            reason="nasce dal lavoro di E02, non scritto altrove")
+    + entry(8, "Azione della retro, fatta", status="done 2026-12-14", resolution="fatto",
+            origin="retro action item epic-la-serata A3, 2026-12-14",
+            source_spec="`tickets/epic-la-serata/epic-la-serata-retrospective.md`")
+    + entry(9, "Confine", status="open", severity="low", origin="confine fra E01 e E02",
+            source_spec="`tickets/epic-la-serata/tickets/story-cinque-plan.md`")
+)
+
+
+class SelectDeferredV7(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.initiative = Path(self.tmp.name) / "initiative-x"
+        (self.initiative / "tickets").mkdir(parents=True)
+        self.toml = self.initiative / "tickets" / "tickets.toml"
+        self.toml.write_text(TICKETS_TOML, encoding="utf-8")
+        (self.initiative / "deferred-work.md").write_text(V7, encoding="utf-8")
+
+    def run_script(self, *args):
+        return subprocess.run(
+            [sys.executable, "-I", str(SCRIPT), *map(str, args)],
+            capture_output=True, text=True,
+        )
+
+    section = SelectDeferred.section
+    ids_line = SelectDeferred.ids_line
+
+    def test_lo_slug_nel_percorso_e_la_retro_sono_certe(self):
+        r = self.run_script(2, "--tickets", self.toml)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.section(r.stdout, "certe"), ["DW-2", "DW-3", "DW-6", "DW-9"])
+
+    def test_il_registro_di_default_e_quello_dell_initiative(self):
+        r = self.run_script(2, "--tickets", self.toml)
+        self.assertIn(str(self.initiative / "deferred-work.md"), r.stdout)
+
+    def test_i_numeri_dentro_uno_slug_non_sono_epic(self):
+        r = self.run_script(7, "--tickets", self.toml)
+        self.assertEqual(self.section(r.stdout, "certe"), ["DW-4"])
+        line = next(l for l in r.stdout.splitlines() if l.startswith("DW-4\t"))
+        self.assertNotIn("anche epic", line)
+
+    def test_uno_slug_prefisso_di_un_altro_non_lo_prende(self):
+        r = self.run_script(2, "--tickets", self.toml)
+        self.assertNotIn("DW-5", self.ids_line(r.stdout))
+        r = self.run_script(8, "--tickets", self.toml)
+        self.assertEqual(self.section(r.stdout, "certe"), ["DW-5"])
+
+    def test_epic_citata_solo_nel_motivo_e_dubbia(self):
+        r = self.run_script(2, "--tickets", self.toml)
+        self.assertEqual(self.section(r.stdout, "dubbie"), ["DW-7"])
+
+    def test_voce_di_due_epic_lo_dice(self):
+        r = self.run_script(2, "--tickets", self.toml)
+        line = next(l for l in r.stdout.splitlines() if l.startswith("DW-9\t"))
+        self.assertIn("anche epic 1", line)
+
+    def test_niente_board_e_le_voci_della_retro_si_contano(self):
+        r = self.run_script(2, "--tickets", self.toml)
+        self.assertIn("Retro: v7, nessuna board", r.stdout)
+        self.assertIn("Voci della retro dell'epic nel registro: 2 (DW-3, DW-8)", r.stdout)
+        self.assertNotIn("Retro da copiare", r.stdout)
+
+    def test_epic_assente_dal_tickets_toml_esce_con_1(self):
+        r = self.run_script(70, "--tickets", self.toml)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("70", r.stderr)
+        self.assertIn("tickets.toml", r.stderr)
+
+    def test_il_piano_di_un_gruppo_in_v7_risale_ai_dw_dal_triage(self):
+        ledger = self.initiative / "deferred-work.md"
+        ledger.write_text(V7 + entry(
+            30, "Dal gruppo", status="open", severity="low", origin="spec-deferred 471286f1dbcf",
+            source_spec="`plan-dw-document-and-duplicate-locks.md`"), encoding="utf-8")
+        run = Path(self.tmp.name) / "runs" / "20261213-144845-717c"
+        run.mkdir(parents=True)
+        (run / "triage.json").write_text(json.dumps(
+            {"bundles": [{"name": "document-and-duplicate-locks", "dw_ids": ["DW-3"]}]}))
+        r = self.run_script(2, "--tickets", self.toml, "--runs", run.parent)
+        line = next(l for l in r.stdout.splitlines() if l.startswith("DW-30\t"))
+        self.assertIn("via DW-3", line)
+
+    def test_board_e_tickets_insieme_sono_un_errore(self):
+        r = self.run_script(2, "--tickets", self.toml, "--board", "x.yaml")
+        self.assertEqual(r.returncode, 2)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
