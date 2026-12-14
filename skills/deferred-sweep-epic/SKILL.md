@@ -1,6 +1,6 @@
 ---
 name: deferred-sweep-epic
-description: "Sweep dei rinvii di una sola epic chiusa di BMAD, v6 o v7 (il registro dei rinvii nel formato `### DW-<n>:` di bmad-loop): sceglie con l'utente le voci che valgono un giro, risolve prima le decisioni e lancia un solo `bmad-loop sweep --only`. Usala a fine epic, con il numero dell'epic, dopo /dnz:resolve-epic-retro. Non fa il triage di tutto il registro (è deferred-triage), non scrive nel registro e non serve a rinviare un finding."
+description: "Sweep dei rinvii di una sola epic BMAD chiusa (registro `### DW-<n>:` di bmad-loop): sceglie con l'utente le voci, risolve prima le decisioni e lancia un solo `bmad-loop sweep --only`. Usala a fine epic, con il numero, dopo /dnz:resolve-epic-retro. Non fa il triage di tutto il registro (è deferred-triage) e non serve a rinviare un finding."
 ---
 
 # dnz:deferred-sweep-epic
@@ -24,7 +24,7 @@ perché decide dove stanno le altre cose:
 | l'epic N | `epic-N` nella board | l'`[[epic]]` con `id = N` nel `tickets.toml` dell'initiative; da lì lo slug |
 | l'elenco delle storie | la board, `sprint-status.yaml` | `tickets.py status <slug>` |
 | il registro dei rinvii | `implementation-artifacts/deferred-work.md` | `<initiative>/deferred-work.md` |
-| le azioni della retro nel registro | le copia `bmad-loop` dalla board, all'inizio di uno sweep | le porta `/dnz:resolve-epic-retro` |
+| le azioni della retro nel registro | quelle con un `id` le copia `bmad-loop` dalla board, all'inizio di uno sweep; il resto lo porta `/dnz:resolve-epic-retro` | le porta `/dnz:resolve-epic-retro` |
 | chi modifica epic e storie | `bmad-correct-course` (`epics.md`) | la PO, `bmad-agent-po` (Sofia) |
 
 Se non riconosci nessuna delle due, **fermati e dillo**. In v7, con più cartelle `initiative-*`,
@@ -32,7 +32,9 @@ vale quella attiva (`[core] active_initiative` nella configurazione di BMAD, di 
 `_bmad/custom/config.user.toml`); se non è scritta, chiedi. Con una sola initiative, è quella. Se
 il `CLAUDE.md` del repo o la configurazione di BMAD dicono altri percorsi, valgono quelli.
 
-- **Il registro**, dalla tabella, **nel formato di `bmad-loop`.** Il registro può contenere byte NUL: mai `grep` semplice.
+- **Il registro**, dalla tabella, **nel formato di `bmad-loop`.** Il registro può contenere byte NUL:
+  mai `grep` semplice. Leggi anche la sua intestazione: può definire marcature del repo (per
+  esempio una riga `non-work:` per il non-lavoro).
 
   ```bash
   grep -caE '^### DW-[0-9]+:' <registro>   # 0: non è il formato DW, qui non c'è sweep da fare
@@ -66,7 +68,9 @@ Controlla tutto prima di lanciare; se una non regge, fermati e dillo.
 - **`git status` pulito, e il branch non è quello di default**: lo sweep committa nel branch
   corrente.
 - **Nessun run in corso.** `bmad-loop ls --project .`: la colonna STATUS deve dire `finished` o
-  `stopped` per tutti. Uno `running` o in pausa: chiedi.
+  `stopped` per tutti. `running` o `paused`: chiedi. `crashed`, `interrupted` o `unknown`: fermati
+  e dillo. Lo stesso vale, qui sotto, per capire se un giro lanciato dalla skill è finito: `paused`
+  vuol dire che aspetta una persona (`bmad-loop resolve` o una ripresa), e lo dici all'utente.
 - **`bmad-loop validate --project .` esce con 0.** Se fallisce con
   `.claude/skills/bmad-loop-sweep is incomplete`, i triage si bloccano. `bmad-loop init
   --force-skills` lo ripara ma **sovrascrive le modifiche locali a ogni skill `bmad-loop-*`** e
@@ -75,7 +79,7 @@ Controlla tutto prima di lanciare; se una non regge, fermati e dillo.
 ## 2 — Trova i rinvii dell'epic
 
 ```bash
-# v6
+# v6: la board di default è sprint-status.yaml accanto al registro
 python3 -I "${CLAUDE_SKILL_DIR}/select_deferred.py" <N> --ledger <registro> [--board <sprint-status.yaml>] [--exclude "<testo>"]…
 # v7: il registro di default è quello dell'initiative
 python3 -I "${CLAUDE_SKILL_DIR}/select_deferred.py" <N> --tickets <initiative>/tickets/tickets.toml [--exclude "<testo>"]…
@@ -88,15 +92,18 @@ Su Windows, se `python3` non c'è, `py -3` o `python`. Lo script stampa:
   percorso, `E<N>`, `epic N`), comprese le azioni della retrospettiva.
   `[via DW-24]`: la voce è nata da un altro rinvio e ne eredita l'epic.
 - **`[anche epic M]`**: la voce nomina anche un'altra epic. Va detto al §3.
-- **`[decision: …]`**: su quella voce una persona ha già scelto (spesso `keep-open`, il non-lavoro
-  segnato da `/dnz:deferred-triage`). Va detto al §3.
+- **`[retro]`**: la voce viene dalla retrospettiva. Il §3 la tratta a parte.
+- **`[decision: …]`** e **`[non-work: …]`**: su quella voce una persona ha già scelto (spesso
+  `keep-open`, il non-lavoro segnato da `/dnz:deferred-triage`), o l'ha segnata come non-lavoro. Va
+  detto al §3.
 - **dubbie**: l'epic compare solo in `reason:` o `location:`. Restano fuori, a meno che l'utente le
   aggiunga.
 - **Di nessuna epic**: quante voci aperte lo script non sa attribuire a nessuna epic, con gli id.
   Non sono di questo sweep: le prende `/dnz:deferred-triage` o uno sweep a mano con `--only`.
 - **Escluse da --exclude**: quante voci ha tolto il filtro sui track.
-- **Retro da copiare nel registro** (v6): azioni della retro che la board (`--board`) ha con un `id`
-  e non `done`, e che nel registro non ci sono ancora. Se sono più di zero, il §2b viene prima del §3.
+- **Retro da copiare nel registro** (v6): azioni della retro che la board ha con un `id` e non
+  `done`, e che nel registro non ci sono ancora. Se sono più di zero, il §2b viene prima del §3. Se
+  al suo posto c'è «board non trovata», chiedi dove sta.
 - **Retro senza id** (v6): azioni che `bmad-loop` non copia mai. Sono di `/dnz:resolve-epic-retro`.
 - **Voci della retro dell'epic nel registro** (v7): quante voci dell'epic vengono dalla retro, di
   qualunque stato. Serve al §2b.
@@ -129,11 +136,12 @@ correggono:
   che falliscono); voci marcate da fare prima del rilascio; voci su cui l'utente ha già deciso di
   costruire.
 - **fuori**: rifiniture (log, commenti, rinomine, file da dividere), limiti rari, ottimizzazioni;
-  voci che il repo fa al merge del branch e non in uno sweep; voci con una `decision:` `keep-open`.
-- **le azioni della retro** (`origin: retro action item …`) in v6 nascono tutte `low`: non si
-  scartano per la gravità. **Parti dal responsabile** che la voce porta nella `reason:`
-  (`owner <chi>`: lo scrive `bmad-loop` in v6, `/dnz:resolve-epic-retro` in v7), poi guarda cosa
-  chiede:
+  voci che il repo fa al merge del branch e non in uno sweep; voci con una `decision:` `keep-open` o
+  segnate come non-lavoro.
+- **le voci della retro** (`[retro]`). Quelle che copia `bmad-loop` in v6 (`origin: retro action
+  item …`) nascono tutte `low`: non si scartano per la gravità. Quelle scritte da
+  `/dnz:resolve-epic-retro` hanno una gravità scelta con l'utente, che vale. Per tutte **parti dal
+  responsabile** che la voce porta nella `reason:` (`owner <chi>`), poi guarda cosa chiede:
   - **il ciclo di sviluppo** («dev loop», «ciclo di sviluppo»): lavoro sul codice, va dentro;
   - **una persona** (l'utente): non è codice da costruire. Se chiede una scelta va dentro, e la
     porta il §4; se è un suo passo (CI, impostazioni del loop, prove dopo il merge) va fuori,
@@ -155,7 +163,7 @@ done | tail -5
 ```
 
 Il nome della cartella è l'inizio del giro (`AAAAMMGG-hhmmss`), la riga `run finished` ne dà la fine,
-le voci chiuse e i token pesati; quante voci aveva il giro lo dice `"only"` in `sweep.json`. Come
+le unità finite (triage e gruppi, non voci) e i token pesati; quante voci aveva il giro lo dice `"only"` in `sweep.json`. Come
 ordine di grandezza, da un repo con verifiche complete: un giro con una o due voci è costato circa 2
 milioni di token pesati e 40 minuti; giri da 4 a 34 voci da 8 a 17 milioni, e da 2 a 5 ore. Se il
 repo non ha giri precedenti, dillo.
@@ -174,7 +182,8 @@ bmad-loop sweep --decisions-only --no-prompt --only DW-a,DW-b,…
 
 Fa il triage e chiude le voci già risolte nel codice, ma **non costruisce niente**; con `--no-prompt`
 le decisioni restano in sospeso invece di aspettare una risposta. È finito quando
-`bmad-loop ls --project .` lo mostra `finished` o `stopped`. Poi leggi le domande:
+`bmad-loop ls --project .` lo mostra `finished` o `stopped` (gli altri stati: §1). Poi leggi le
+domande:
 
 ```bash
 bmad-loop decisions --list --json
@@ -191,22 +200,24 @@ prima. Per ogni domanda:
   tua raccomandazione. Nello stesso messaggio ci sono le **voci di una storia futura** del §3: per
   ciascuna, quale storia e quale criterio proponi.
 
-Le voci di una storia futura entrano nelle storie **solo** con lo strumento di BMAD che le modifica:
-in v6 `bmad-correct-course` (criteri in `epics.md`), in v7 la PO, `bmad-agent-po`. Lancialo **nella
-conversazione principale** (è interattivo, un subagent non risponde ai suoi menu), con l'elenco
-delle modifiche approvate. Le voci restano aperte nel registro: le chiude uno sweep
-quando la storia è costruita.
+Le voci di una storia futura entrano nelle storie **solo** con lo strumento di BMAD che le modifica
+(in v6 `bmad-correct-course` su `epics.md`, in v7 la PO, `bmad-agent-po`), lanciato **nella
+conversazione principale**: è interattivo, un subagent non risponde ai suoi menu. Le voci restano
+aperte nel registro: le chiude uno sweep quando la storia è costruita.
 
-Registra le risposte **una per volta**. `bmad-loop decisions` pone le domande in sospeso in ordine,
-quindi la risposta passata va alla **prima** della lista:
+Registra le risposte **una per volta**. `bmad-loop decisions` pone le domande in sospeso in ordine
+di numero DW, quindi la risposta passata va alla **prima** della lista, quella con il DW più basso:
 
 ```bash
 printf '<chiave dell opzione>\n' | bmad-loop decisions
 bmad-loop decisions --list --json      # ricontrolla: è sparita quella giusta?
 ```
 
-Con più risposte in fila, una domanda che cambia posto prende la risposta di un'altra. Una risposta
-`close` chiude subito la voce; `build` e `keep-open` restano salvate e le usa il giro del §5.
+**Se restano altre domande, il comando esce con 1 e `EOF when reading a line`: è normale**, la
+risposta alla prima è registrata. Non ripeterlo mai senza aver riletto `--list`: le chiavi delle
+opzioni sono le stesse in ogni domanda (`1`, `2`, …), e la stessa cifra andrebbe alla domanda dopo.
+Una risposta `close` chiude subito la voce; `build` e `keep-open` restano salvate e le usa il giro
+del §5.
 
 ## 5 — Un solo giro che costruisce
 
@@ -219,7 +230,7 @@ esiste o è chiuso («--only ids must exist and be open»), e il §4 ne chiude a
 risolte nel codice, le risposte `close`). Rilancia lo script del §2 e tieni solo gli id scelti che
 compaiono ancora fra le certe. Un giro
 dura ore: un comando in primo piano lanciato dall'agente si ferma molto prima. È finito quando
-`bmad-loop ls --project .` lo mostra `finished` o `stopped`. Se l'utente preferisce lanciarlo lui
+`bmad-loop ls --project .` lo mostra `finished` o `stopped` (gli altri stati: §1). Se l'utente preferisce lanciarlo lui
 nel suo terminale, va bene: aspetta che ti dica che è finito.
 
 Se la costruzione si ferma su un **dubbio nuovo**, che il §4 non aveva fatto emergere, il giro lo
@@ -244,9 +255,8 @@ lo dice (`sweep-bundles-truncated` nel journal): le voci in eccesso restano aper
 
 - **Non scrivere nel registro dei rinvii.** Durante lo sweep e con `bmad-loop decisions` lo scrive
   `bmad-loop`; chiudere una voce a mano, fuori da uno sweep, è il lavoro di `/dnz:deferred-triage`.
-- Non scrivere a mano nei documenti di pianificazione (epic e storie): in v6 `epics.md` cambia solo
-  con `bmad-correct-course`, in v7 ticket e storie li cambia la PO (`bmad-agent-po`); sempre dopo
-  l'ok dell'utente.
+- Non scrivere a mano epic e storie: cambiano solo con lo strumento di BMAD del §4, dopo l'ok
+  dell'utente.
 - Non pushare e non archiviare il registro: `bmad-loop sweep --archive` è un passo di
   `/dnz:deferred-triage`.
 - Non toccare `.bmad-loop/policy.toml`: `[sweep] auto` resta com'è.

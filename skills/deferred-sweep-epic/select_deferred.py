@@ -8,12 +8,14 @@ Una voce è dell'epic N quando `source_spec:` o `origin:` nominano una sua stori
 stessa (`spec-N-…`, `N-M-slug`, `story N-M`, `epic-N`, `Epic N`, `epica N`). Una voce nata da
 un altro rinvio e senza epic sua eredita le epic delle voci da cui viene, anche su più livelli:
 il rimando è `DW-24` nell'`origin:`, `spec-dw-24-…` nella `source_spec:`, oppure
-`spec-dw-<nome-del-gruppo>.md` (in v7 `plan-dw-…`), che si risolve con i `triage.json` dei giri di bmad-loop
-(`--runs`, di default `.bmad-loop/runs`). Le voci che citano l'epic solo in `reason:` o
+`spec-dw-<nome-del-gruppo>.md` (in v7 `plan-dw-…`), che si risolve con i `triage.json` e gli
+eventi `bundle-start` dei `journal.jsonl` dei giri di bmad-loop (`--runs`, di default
+`.bmad-loop/runs`). Un'azione della retro copiata da bmad-loop (`origin: retro action item
+epic-N-retro-item-…`) è solo dell'epic N, anche se il testo dell'azione ne nomina altre. Le voci che citano l'epic solo in `reason:` o
 `location:` sono «dubbie» e non vanno mai nello sweep da sole.
 
 In BMAD v6 controlla anche la board (`sprint-status.yaml`, `--board`): le azioni della retro dell'epic in
-`action_items:` con un `id` e non `done` che non sono ancora nel registro (nessuna voce con
+`action_items:` (di default `sprint-status.yaml` accanto al registro) con un `id` e non `done` che non sono ancora nel registro (nessuna voce con
 `origin: retro action item <id>`, di qualunque stato). Sono quelle che `bmad-loop` copia nel
 registro all'inizio di un giro di sweep nuovo, con gli stessi criteri. Le azioni senza `id`
 `bmad-loop` non le copia mai: si contano a parte.
@@ -24,6 +26,10 @@ parola intera (`tickets/<slug>/…`, `<slug>-retrospective.md`), oppure `E<N>` /
 numeri dentro uno slug (`epic-70-30-…`) non contano. Il registro di default diventa
 `deferred-work.md` dell'initiative. In v7 non c'è board, e `bmad-loop` non copia le azioni della
 retro: lo script conta le voci dell'epic che vengono dalla retro, di qualunque stato.
+
+Una voce è aperta se il suo `status:` comincia con `open`, come per bmad-loop. Accanto a ogni
+voce: `[retro]` se viene dalla retro, `[decision: …]` e `[non-work: …]` se una persona ha già
+scelto o l'ha segnata come non-lavoro.
 
 `--exclude` toglie le voci il cui `origin:` contiene quel testo: serve ai repo con track che
 hanno numeri di epic omonimi (il repo lo dice nel suo CLAUDE.md).
@@ -43,23 +49,20 @@ from typing import Mapping, Optional
 
 DEFAULT_LEDGER = "_bmad-output/implementation-artifacts/deferred-work.md"
 DEFAULT_RUNS = ".bmad-loop/runs"
-DEFAULT_BOARD = "_bmad-output/implementation-artifacts/sprint-status.yaml"
 MAX_ORPHANS_LISTED = 30
 DECISION_NOTE_CHARS = 60
 
 HEADING = re.compile(r"### (DW-\d+):(?:[ \t]+(.*))?$")
 ANY_HEADING = re.compile(r"#{1,6}[ \t]")
 FIELD = re.compile(r"([a-z_-]+): (.*)")
+EPIC_NAMED = re.compile(r"\bepica?[- ](\d+)\b", re.IGNORECASE)
 EPIC_STRUCTURED = [
     re.compile(r"\bspec-(\d+)-\d"),
     re.compile(r"(?<![\w-])(\d+)-\d+-[a-z]"),
     re.compile(r"\bstory (\d+)[-.]\d", re.IGNORECASE),
-    re.compile(r"\bepica?[- ](\d+)\b", re.IGNORECASE),
+    EPIC_NAMED,
 ]
-EPIC_LOOSE = [
-    re.compile(r"\bepica?[- ](\d+)\b", re.IGNORECASE),
-    re.compile(r"\bstory (\d+)\.\d", re.IGNORECASE),
-]
+EPIC_LOOSE = [EPIC_NAMED, re.compile(r"\bstory (\d+)\.\d", re.IGNORECASE)]
 PARENT_IN_ORIGIN = re.compile(r"\bDW-(\d+)\b")
 PARENT_IN_SPEC = re.compile(r"\bdw-(\d+)(?![a-z0-9])", re.IGNORECASE)
 BUNDLE_SPEC = re.compile(r"\b(?:spec|plan)-dw-([a-z0-9][a-z0-9-]*?)\.md")
@@ -70,6 +73,8 @@ QUOTED = re.compile(r"""("[^"]*"|'[^']*')""")
 COMMENT = re.compile(r"\s+#.*$")
 RETRO_ID_EPIC = re.compile(r"epic-(\d+)-retro-item-")
 RETRO_ORIGIN = "retro action item "
+RETRO_ITEM_ORIGIN = re.compile(r"\s*retro action item epic-(\d+)-retro-item-")
+RETRO_MARK = re.compile(r"(?<![a-z])retro(?![a-z])|-retrospective\b", re.IGNORECASE)
 V7_NUMBERED = [
     re.compile(r"\bE0*(\d+)\b"),
     re.compile(r"\bepica? (\d+)\b", re.IGNORECASE),
@@ -90,12 +95,16 @@ class Entry:
 
     @property
     def is_open(self) -> bool:
-        return self.get("status").strip() == "open"
+        return self.get("status").split()[:1] == ["open"]
+
+    @property
+    def is_retro(self) -> bool:
+        return bool(RETRO_MARK.search(self.get("origin") + " " + self.get("source_spec")))
 
 
 def parse(text: str) -> list[Entry]:
     entries: list[Entry] = []
-    current: tuple[str, str, dict[str, str]] | None = None
+    current: Optional[tuple[str, str, dict[str, str]]] = None
 
     def close() -> None:
         if current is not None:
@@ -135,17 +144,43 @@ def bundles_in(data: object) -> dict[str, list[str]]:
     return bundles
 
 
-def read_bundles(runs: Path) -> dict[str, list[str]]:
-    """Nome del gruppo -> id DW, dai triage.json dei giri in ordine di data: se due giri usano
-    lo stesso nome, vale il più recente. Un file illeggibile si salta, e lo si dice su stderr."""
+def started_bundles(text: str) -> dict[str, list[str]]:
+    """I gruppi partiti davvero, dagli eventi `bundle-start` di un journal.jsonl: il nome è la
+    `story_key` senza `dw-`, ed è quello del piano, che il triage a volte chiama in un altro
+    modo. Le righe che non sono JSON si saltano."""
     bundles: dict[str, list[str]] = {}
-    for path in sorted(runs.glob("*/triage.json")) if runs.is_dir() else []:
+    for row in text.splitlines():
         try:
-            data = json.loads(path.read_text(encoding="utf-8-sig"))
-        except (OSError, ValueError) as err:
-            print(f"triage illeggibile, saltato: {path} ({err})", file=sys.stderr)
+            event = json.loads(row)
+        except ValueError:
             continue
-        bundles.update(bundles_in(data))
+        if not isinstance(event, dict) or event.get("kind") != "bundle-start":
+            continue
+        key, ids = event.get("story_key"), event.get("dw_ids")
+        if not isinstance(key, str) or not key.startswith("dw-"):
+            continue
+        bundles[key[3:]] = [i for i in (ids if isinstance(ids, list) else []) if isinstance(i, str)]
+    return bundles
+
+
+def read_bundles(runs: Path) -> dict[str, list[str]]:
+    """Nome del gruppo -> id DW, dai triage.json e dai journal.jsonl dei giri in ordine di data:
+    se due giri usano lo stesso nome, vale il più recente. Un file illeggibile si salta, e lo si
+    dice su stderr."""
+    bundles: dict[str, list[str]] = {}
+    for run in sorted(p for p in runs.iterdir() if p.is_dir()) if runs.is_dir() else []:
+        triage, journal = run / "triage.json", run / "journal.jsonl"
+        try:
+            if triage.is_file():
+                bundles.update(bundles_in(json.loads(triage.read_text(encoding="utf-8-sig"))))
+        except (OSError, ValueError) as err:
+            print(f"triage illeggibile, saltato: {triage} ({err})", file=sys.stderr)
+        try:
+            if journal.is_file():
+                bundles.update(started_bundles(
+                    journal.read_text(encoding="utf-8", errors="replace")))
+        except OSError as err:
+            print(f"journal illeggibile, saltato: {journal} ({err})", file=sys.stderr)
     return bundles
 
 
@@ -197,6 +232,11 @@ class Scheme:
 
 
 def own_epics(entry: Entry, scheme: Scheme) -> frozenset[int]:
+    """L'epic di un'azione della retro copiata da bmad-loop sta solo nel suo id: il resto dell'id
+    è il testo dell'azione, che può nominare altre epic."""
+    item = RETRO_ITEM_ORIGIN.match(entry.get("origin"))
+    if item:
+        return frozenset({int(item.group(1))})
     return scheme.epics(entry.get("source_spec") + " " + entry.get("origin"))
 
 
@@ -242,9 +282,12 @@ def notes_for(entry: Entry, epic: int, epics: frozenset[int], via: list[str]) ->
     others = sorted(epics - {epic})
     if others:
         notes.append("anche epic " + ", ".join(map(str, others)))
-    decision = entry.get("decision").strip()
-    if decision:
-        notes.append("decision: " + decision[:DECISION_NOTE_CHARS])
+    if entry.is_retro:
+        notes.append("retro")
+    for field in ("decision", "non-work"):
+        value = entry.get(field).strip()
+        if value:
+            notes.append(f"{field}: " + value[:DECISION_NOTE_CHARS])
     return notes
 
 
@@ -345,8 +388,7 @@ def retro_v7(entries: list[Entry], epic: int, scheme: Scheme) -> list[str]:
     scrive. Si contano le voci dell'epic che vengono dalla retro, di qualunque stato."""
     mine = [e.id for e in entries
             if epic in own_epics(e, scheme)
-            and ("retro" in e.get("origin").casefold()
-                 or "-retrospective" in e.get("source_spec"))]
+            and e.is_retro]
     return [
         "Retro: v7, nessuna board: bmad-loop non copia le azioni nel registro",
         f"Voci della retro dell'epic nel registro: {len(mine)}"
@@ -384,7 +426,8 @@ def main() -> int:
                         "o quello dell'initiative con --tickets)")
     parser.add_argument("--runs", default=DEFAULT_RUNS,
                         help="cartella dei giri di bmad-loop, per i nomi dei gruppi")
-    parser.add_argument("--board", help="sprint-status.yaml, per le azioni della retro (v6)")
+    parser.add_argument("--board", help="sprint-status.yaml, per le azioni della retro (v6; "
+                        "di default accanto al registro)")
     parser.add_argument("--tickets", help="tickets.toml dell'initiative: progetto BMAD v7")
     parser.add_argument("--exclude", action="append", default=[],
                         help="testo dell'origin: che toglie la voce (ripetibile)")
@@ -428,7 +471,8 @@ def main() -> int:
         return 1
     result = classify(entries, args.epic, args.exclude, read_bundles(Path(args.runs)), scheme)
     retro = (retro_v7(entries, args.epic, scheme) if args.tickets
-             else retro_check(Path(args.board or DEFAULT_BOARD), entries, args.epic))
+             else retro_check(Path(args.board) if args.board
+                              else path.parent / "sprint-status.yaml", entries, args.epic))
     print(report(path, entries, result, retro))
     return 0
 

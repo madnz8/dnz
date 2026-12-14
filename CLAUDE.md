@@ -28,8 +28,8 @@ se la rovesci, aggiungi una voce datata che dice cosa cambia e perché, senza ca
   Linear solo dopo l'ok dell'utente; `create-branch` non pusha; `superplane` legge e basta (`sp`, solo
   su rings); `deferred-sweep-epic` lancia lo sweep solo dopo l'ok sugli id e sul costo;
   `resolve-epic-retro` cambia le storie solo con lo strumento di BMAD (v6 `bmad-correct-course` su
-  `epics.md`, v7 la PO `bmad-agent-po`), dopo le risposte dell'utente, e in v7 aggiunge al registro
-  dei rinvii le voci della retro solo dopo l'ok.
+  `epics.md`, v7 la PO `bmad-agent-po`), dopo le risposte dell'utente, e aggiunge al registro dei
+  rinvii le voci della retro (più le righe `seen-again:` sui doppioni) solo dopo l'ok.
 - `resolve-epic-retro`, `deferred-sweep-epic`, `deferred-triage` e `squash-story` valgono per BMAD v6
   e v7: il §0 riconosce la versione e da lì sa dove stanno report della retro, storie e registro; se
   non ne riconosce nessuna si ferma.

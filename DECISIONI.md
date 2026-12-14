@@ -1545,6 +1545,75 @@ decisioni o passi dell'utente, e uno sbaglio mette in un giro da ore una voce se
 
 Deciso con l'utente. Nessun riferimento a Linear. Versione del plugin **3.8.1**.
 
+## 2026-12-14 — revisione delle due skill della retro e dello sweep
+
+Due subagent in sola lettura, uno per skill, sui repo veri (tempio, subtxt, perimetro) e sul sorgente
+di `bmad-loop` 0.13.2. Tre rilievi li ho riverificati a mano: `validate` rifiuta l'albero sporco
+(`cli.py:1118`), `decisions` non gestisce la fine dell'input (l'unico `except EOFError` è in
+`_confirm`), DW-247 di subtxt risultava dell'epic 15.
+
+**Due scelte dell'utente, che rovesciano parti delle voci di oggi:**
+
+- **`resolve-epic-retro` scrive nel registro anche in v6**, per ciò che `bmad-loop` non copia (i
+  rilievi rinviati senza azione, le azioni senza `id`). Prima in v6 il §3 si saltava e quel lavoro non
+  andava da nessuna parte: un buco che c'era già dal 2026-11-23 (subtxt, retro dell'epic 13: sette
+  rinvii così). Rovescia l'«in v6 non cambia niente».
+- **I doppioni prendono una riga `seen-again:`**, come vuole `deferred-work-format.md`, invece di
+  essere scartati. È l'unico caso in cui la skill tocca una voce che c'è già, e solo per aggiungere
+  quella riga.
+
+**`resolve-epic-retro`, il resto:**
+
+- **`origin: retro <epic> <id nel report>`**, non più `retro action item …`: il lavoro rinviato sono
+  soprattutto rilievi (R3, R9), che azioni non sono. `<epic>` è `epic-N` in v6, lo slug in v7: lo
+  script li riconosce tutti e due (due test di contratto). `owner` solo se è una persona o il ciclo di
+  sviluppo: un nome di strumento (`/dnz:deferred-sweep-epic`, che la retro di tempio usa) allo sweep
+  non serve.
+- **Dopo aver scritto: lo script, il commit, poi `validate`.** `validate` controlla solo leggibilità e
+  `gate:` del registro, non la forma delle voci; la prova vera è che le voci nuove compaiano fra le
+  certe, segnate `[retro]`. Senza commit `validate` e lo sweep si fermano sull'albero sporco.
+- **Prima si tolgono le cose già fatte** (il giudizio aggiornato della retro E02 ne dà cinque).
+- **Il controllo dei doppioni** guarda `location:`, sostanza e l'id del report in tutta la voce,
+  archivio compreso: le voci scritte a mano citano il rilievo nella `reason:`.
+- **Tre parti del report che non arrivavano a nessuno** diventano domande: il giudizio da confermare,
+  le decisioni tecniche solo proposte, le azioni della retro precedente non fatte. Le richieste di
+  chiudere o riscrivere una voce del registro vanno a `deferred-triage` o all'utente.
+- Approvazione parziale e voci condizionate a una risposta: dette. Tolto l'elenco dei nomi di
+  sezione, che era impreciso («Giudizio», non «Verdetto»). Description accorciata.
+
+**`deferred-sweep-epic`:**
+
+- **`printf | bmad-loop decisions`**: con altre domande in sospeso esce con 1 e `EOF when reading a
+  line` dopo aver registrato la prima. La skill ora lo dice normale e vieta di ripeterlo senza
+  rileggere `--list`: le chiavi sono le stesse in ogni domanda, e la stessa cifra andrebbe alla
+  successiva. La «prima» è quella con il numero DW più basso (`sorted` per id in `decisions.py`).
+- **Stati di un giro**: oltre a `finished` e `stopped`, `paused` (aspetta una persona) e `crashed`,
+  `interrupted`, `unknown` (ci si ferma).
+- **«run finished» conta unità** (triage e gruppi), non voci chiuse.
+- **Le voci della retro** si riconoscono da `[retro]`, in qualunque forma; la regola «nascono `low`,
+  non scartarle per gravità» vale solo per quelle copiate da `bmad-loop`. Le voci `non-work:` (62
+  aperte in subtxt, definite nell'intestazione del suo registro) vanno fuori; il §0 dice di leggere
+  l'intestazione.
+
+**Lo script** (60 test, gli 8 nuovi scritti prima e falliti prima del codice):
+
+- l'epic di un'azione copiata da `bmad-loop` viene solo dal suo id: il resto dell'id è il testo
+  dell'azione, e DW-247 (`epic-11-retro-item-56-prova-a-mano-dell-epic-15-…`) finiva nell'epic 15;
+- aperta è ogni voce con `status:` che comincia con `open`, come per `bmad-loop` (`deferredwork.py`);
+- i nomi dei gruppi si leggono anche dagli eventi `bundle-start` dei `journal.jsonl`. **Corregge la voce
+  di oggi su DW-13**: «lo script non indovina» era sbagliato, il nome vero del piano sta nel journal.
+  Ora DW-13 risulta dell'epic 1 (via DW-9, in tempio via DW-1 nel test);
+- note `[retro]` e `[non-work: …]`; la board di default è accanto al registro, non nella cartella da
+  cui si lancia lo script; un pattern doppio e due stili di tipi tolti.
+
+**Lasciati, plausibili ma non verificati:** una voce che chiede una scelta e che il triage mette in
+`skip` o `blocked` (la domanda non arriverebbe a nessuno); `[sweep] repeat = true`, che farebbe
+ripetere il giro finale (oggi `false` in tutti e tre i repo).
+
+**Non provato:** un giro vero di nessuna delle due skill dopo queste modifiche.
+
+Nessun riferimento nuovo a Linear. Versione del plugin **3.9.0**.
+
 ## Aperti — stato alla pausa del 2026-09-28
 
 **Fatto:** sette skill consolidate, formato `skills/<nome>/SKILL.md`, plugin `dnz` v2.0.0 pubblicato

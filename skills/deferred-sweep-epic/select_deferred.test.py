@@ -104,6 +104,54 @@ class SelectDeferred(unittest.TestCase):
         rest = line.removeprefix("ids certe:").strip()
         return rest.split(",") if rest else []
 
+    # --- casi trovati dalla revisione del 2026-12-14 -------------------------
+
+    def test_l_epic_di_un_azione_della_retro_viene_solo_dal_suo_id(self):
+        ledger = self.ledger(entry(
+            247, "Prova a mano", status="open", severity="low",
+            origin="retro action item epic-11-retro-item-56-prova-a-mano-dell-epic-15-con-un",
+            source_spec="`_bmad-output/implementation-artifacts/epic-11-retro-2026-11-30.md`"))
+        r = self.run_script(15, "--ledger", ledger)
+        self.assertEqual(self.section(r.stdout, "certe"), [])
+        r = self.run_script(11, "--ledger", ledger)
+        self.assertEqual(self.section(r.stdout, "certe"), ["DW-247"])
+        line = next(l for l in r.stdout.splitlines() if l.startswith("DW-247\t"))
+        self.assertNotIn("anche epic", line)
+        self.assertIn("[retro]", line)
+
+    def test_la_voce_che_scrive_resolve_epic_retro_in_v6_e_certa_e_della_retro(self):
+        ledger = self.ledger(entry(
+            300, "Rinvio dalla retro", status="open", severity="medium",
+            origin="retro epic-13 C2, 2026-12-14", location="n/a",
+            source_spec="`_bmad-output/implementation-artifacts/epic-13-retro-2026-12-11.md`",
+            reason="rinviato nella retro, C2; owner ciclo di sviluppo"))
+        r = self.run_script(13, "--ledger", ledger)
+        line = next(l for l in r.stdout.splitlines() if l.startswith("DW-300\t"))
+        self.assertIn("[retro]", line)
+        self.assertEqual(self.section(r.stdout, "certe"), ["DW-300"])
+
+    def test_uno_stato_che_comincia_con_open_e_aperto(self):
+        ledger = self.ledger(entry(1, "Con nota", status="open — in attesa della call",
+                                   severity="low", source_spec="`spec-2-1-x.md`"))
+        r = self.run_script(2, "--ledger", ledger)
+        self.assertEqual(self.section(r.stdout, "certe"), ["DW-1"])
+        self.assertIn("1 aperte", r.stdout)
+
+    def test_il_non_lavoro_e_segnato(self):
+        ledger = self.ledger(entry(1, "Limite", status="open", severity="low",
+                                   source_spec="`spec-2-1-x.md`", **{"non-work": "limite accettato"}))
+        r = self.run_script(2, "--ledger", ledger)
+        line = next(l for l in r.stdout.splitlines() if l.startswith("DW-1\t"))
+        self.assertIn("[non-work: limite accettato]", line)
+
+    def test_la_board_di_default_sta_accanto_al_registro(self):
+        ledger = self.ledger(SUBTXT)
+        (ledger.parent / "sprint-status.yaml").write_text(BOARD, encoding="utf-8")
+        r = subprocess.run([sys.executable, "-I", str(SCRIPT), "9", "--ledger", str(ledger)],
+                           capture_output=True, text=True, cwd=Path(self.tmp.name).anchor)
+        self.assertIn("Retro da copiare nel registro:", r.stdout)
+        self.assertNotIn("board non trovata", r.stdout)
+
     # --- atala -------------------------------------------------------------
 
     def test_storia_nell_origin_e_epic_con_spazio_sono_certe(self):
@@ -556,6 +604,44 @@ class SelectDeferredV7(unittest.TestCase):
         r = self.run_script(2, "--tickets", self.toml, "--runs", run.parent)
         line = next(l for l in r.stdout.splitlines() if l.startswith("DW-30\t"))
         self.assertIn("via DW-3", line)
+
+    def test_il_gruppo_dal_journal_quando_il_triage_non_lo_nomina(self):
+        ledger = self.initiative / "deferred-work.md"
+        ledger.write_text(V7 + entry(
+            13, "Dal gruppo rinominato", status="open", severity="low", origin="spec-deferred 337",
+            source_spec="`plan-dw-agents-md-creato-da-next-dev.md`"), encoding="utf-8")
+        run = Path(self.tmp.name) / "runs" / "20261212-093953-86c9"
+        run.mkdir(parents=True)
+        (run / "triage.json").write_text(json.dumps(
+            {"bundles": [{"name": "next-dev-senza-agents-md", "dw_ids": ["DW-1"]}]}))
+        (run / "journal.jsonl").write_text(
+            '{"kind": "run-start"}\n'
+            'non è json\n'
+            '[1, 2]\n'
+            + json.dumps({"kind": "bundle-start", "story_key": "dw-agents-md-creato-da-next-dev",
+                          "dw_ids": ["DW-1"]}) + "\n")
+        r = self.run_script(1, "--tickets", self.toml, "--runs", run.parent)
+        line = next(l for l in r.stdout.splitlines() if l.startswith("DW-13\t"))
+        self.assertIn("via DW-1", line)
+
+    def test_le_voci_della_retro_sono_segnate(self):
+        r = self.run_script(2, "--tickets", self.toml)
+        line = next(l for l in r.stdout.splitlines() if l.startswith("DW-3\t"))
+        self.assertIn("[retro]", line)
+        line = next(l for l in r.stdout.splitlines() if l.startswith("DW-2\t"))
+        self.assertNotIn("[retro]", line)
+
+    def test_la_voce_che_scrive_resolve_epic_retro_in_v7_e_certa_e_della_retro(self):
+        ledger = self.initiative / "deferred-work.md"
+        ledger.write_text(V7 + entry(
+            40, "Rinvio dalla retro", status="open", severity="low",
+            origin="retro epic-la-serata R9, 2026-12-14", location="n/a",
+            source_spec="`tickets/epic-la-serata/epic-la-serata-retrospective.md`",
+            reason="R9; owner ciclo di sviluppo"), encoding="utf-8")
+        r = self.run_script(2, "--tickets", self.toml)
+        line = next(l for l in r.stdout.splitlines() if l.startswith("DW-40\t"))
+        self.assertIn("[retro]", line)
+        self.assertIn("Voci della retro dell'epic nel registro: 3 (DW-3, DW-8, DW-40)", r.stdout)
 
     def test_board_e_tickets_insieme_sono_un_errore(self):
         r = self.run_script(2, "--tickets", self.toml, "--board", "x.yaml")
