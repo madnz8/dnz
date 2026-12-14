@@ -131,9 +131,16 @@ correggono:
 - **fuori**: rifiniture (log, commenti, rinomine, file da dividere), limiti rari, ottimizzazioni;
   voci che il repo fa al merge del branch e non in uno sweep; voci con una `decision:` `keep-open`.
 - **le azioni della retro** (`origin: retro action item …`) in v6 nascono tutte `low`: non si
-  scartano per la gravità. Si guarda cosa chiedono: lavoro sul codice va dentro; una
-  decisione va dentro, e la porta il §4; un passo che spetta all'utente (CI, impostazioni del loop,
-  prove dopo il merge) va fuori, «resta a te».
+  scartano per la gravità. **Parti dal responsabile** che la voce porta nella `reason:`
+  (`owner <chi>`: lo scrive `bmad-loop` in v6, `/dnz:resolve-epic-retro` in v7), poi guarda cosa
+  chiede:
+  - **il ciclo di sviluppo** («dev loop», «ciclo di sviluppo»): lavoro sul codice, va dentro;
+  - **una persona** (l'utente): non è codice da costruire. Se chiede una scelta va dentro, e la
+    porta il §4; se è un suo passo (CI, impostazioni del loop, prove dopo il merge) va fuori,
+    «resta a te»;
+  - **misto** («decide Dani, poi dev loop»): dentro, e la decisione la porta il §4.
+
+  Se il responsabile manca o contraddice il testo, decidi dal testo e dillo nella riga della voce.
 - **le voci di una storia futura** («nella 37.1 fai attenzione a X») non sono lavoro da costruire
   ma una domanda: non entrano nel giro, e vanno al §4.
 

@@ -1529,6 +1529,22 @@ dalla skill); lo sweep v7 da capo con la skill.
 
 Nessun riferimento nuovo a Linear. Versione del plugin **3.8.0**.
 
+## 2026-12-14 — lo sweep parte dal responsabile delle azioni della retro
+
+Stesso buco appena chiuso in `resolve-epic-retro`, visto dall'altra parte. In v6 `bmad-loop`, quando
+copia un'azione della retro nel registro, scrive il responsabile nella `reason:` (`owner Dani`), ma il
+§3 di `deferred-sweep-epic` decideva «dentro o fuori» solo dal testo dell'azione. Pesa: nelle board
+di subtxt il responsabile è «Dani» in 56 azioni su 67, in perimetro in 20 su 36. Sono quasi tutte
+decisioni o passi dell'utente, e uno sbaglio mette in un giro da ore una voce senza codice da scrivere.
+
+- **§3 dello sweep:** il responsabile è il primo indizio. Ciclo di sviluppo → dentro; una persona →
+  dentro se chiede una scelta (la porta il §4), fuori se è un suo passo; misto → dentro, con la
+  decisione al §4. Senza responsabile, o se contraddice il testo, decide il testo, e la skill lo dice.
+- **`resolve-epic-retro` scrive `owner <chi>` in fondo alla `reason:`** delle voci v7, nella forma di
+  `bmad-loop`, così lo sweep lo legge allo stesso modo nelle due versioni.
+
+Deciso con l'utente. Nessun riferimento a Linear. Versione del plugin **3.8.1**.
+
 ## Aperti — stato alla pausa del 2026-09-28
 
 **Fatto:** sette skill consolidate, formato `skills/<nome>/SKILL.md`, plugin `dnz` v2.0.0 pubblicato

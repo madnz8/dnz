@@ -97,7 +97,7 @@ origin: retro action item <slug> <id dell'azione nel report, per esempio A3>, <d
 location: <file:riga o componente, oppure n/a>
 source_spec: `tickets/<slug>/<slug>-retrospective.md`
 severity: <critical | high | medium | low>
-reason: <perché è rinviata e da dove viene nel report, una riga>
+reason: <perché è rinviata e da dove viene nel report, una riga>; owner <il responsabile nella retro>
 status: open
 ```
 
