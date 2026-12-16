@@ -52,7 +52,8 @@ al §2 dici dove ti sei scostato dalla retro.
 
 **Togli prima ciò che è già fatto**: le azioni che il report stesso dà per fatte (un giudizio
 aggiornato, una storia che le ha già chiuse) o che il codice mostra fatte. Non vanno da nessuna
-parte; al §5 le elenchi.
+parte; al §5 le elenchi. Se una di queste ha una voce ancora aperta nel registro, quella voce va
+chiusa: è una delle voci da cambiare, qui sotto.
 
 Poi dividi il resto:
 
@@ -69,8 +70,9 @@ Poi dividi il resto:
 - **Lavoro rinviato sul codice**, sui test o sui controlli, che non è già nel registro: i rilievi
   rinviati («rinviare», «da registrare»), in v6 le azioni senza `id`, in v7 le azioni per il ciclo di
   sviluppo. Va nel registro (§3).
-- **Voci del registro da cambiare**, quando la retro chiede di correggere o chiudere una voce che
-  c'è già: chiuderla è di `/dnz:deferred-triage`, riscriverla è dell'utente. Al §5.
+- **Voci del registro da cambiare**, quando la retro dice che una voce che c'è già è fatta,
+  superata o non-lavoro: la chiudi o la segni tu al §3, dopo l'ok (la proponi al §2). Se invece
+  chiede di riscriverla (titolo, gravità, testo), è dell'utente: il formato non lo permette. Al §5.
 - **Domande**: le domande aperte, e tre decisioni che la retro lascia all'utente: il giudizio
   sull'epic, se aspetta la sua conferma; le decisioni tecniche solo proposte, non approvate; le
   azioni della retro precedente che risultano non fatte o fatte in parte. Al §2.
@@ -90,11 +92,15 @@ opzioni, e il tuo consiglio con il perché. Nello stesso messaggio:
 - l'elenco del **lavoro rinviato** che porteresti nel registro (§3), una riga per voce, con la
   gravità che proponi. Una voce che dipende dalla risposta a una domanda la mostri con la sua
   condizione («entra se D1 dice più avanti»);
+- le **voci del registro da chiudere o segnare** (§3): id, chiusa o non-lavoro, e il perché dal
+  report. Se una ha un `gate:`, dillo: chiuderla sblocca la storia che blocca;
 - i **consigli per le storie** (§4): per ciascuno quale storia e quale criterio.
 
 L'utente può approvare solo una parte: al §3 e al §4 va solo quella.
 
-## 3 — Il lavoro rinviato nel registro
+## 3 — Il registro: il lavoro rinviato e le voci risolte
+
+Saltalo se al §2 l'utente non ha approvato né voci nuove né voci da chiudere o segnare.
 
 Senza questo passo lo sweep non lo vede: in v7 nessuno strumento porta la retro nel registro, e in
 v6 `bmad-loop` copia solo le azioni con un `id`. Dopo l'ok dell'utente sull'elenco del §2,
@@ -120,13 +126,24 @@ status: open
 - **Un doppione** (§1) non diventa una voce nuova: alla voce che c'è aggiungi solo, sotto il suo
   `status:`, la riga `seen-again: <data di oggi> (retro <epic> <id nel report>)`, come vuole il
   formato. Nient'altro della voce si tocca.
+- **Una voce che la retro risolve** (§1), dopo l'ok:
+  - **fatta o superata**: `status: open` diventa `status: done <data di oggi>`, e subito sotto
+    aggiungi `resolution: <cosa, in una riga> (retro <epic> <id nel report>)`;
+  - **non-lavoro**: resta `status: open`, e sotto lo `status:` (dopo le righe `decision:` che ha già)
+    prende la marcatura del non-lavoro che l'intestazione del registro definisce, se ne definisce
+    una (per esempio `non-work: <perché>`), altrimenti
+    `decision: <data di oggi> keep-open — non-lavoro: <perché> (retro <epic> <id nel report>)`.
+
+  Come per i doppioni, **nient'altro si tocca**: `gate:`, `origin:`, `source_spec:`, `severity:`,
+  `location:`, `reason:`, titolo e id restano come sono.
 - **Ogni campo su una riga sola.**
 
 Poi controlla e chiudi:
 
 1. Rilancia lo script dello sweep sull'epic (`select_deferred.py` di `/dnz:deferred-sweep-epic`, §2):
-   ogni voce nuova deve comparire fra le certe, segnata `[retro]`. Se una manca, la forma è
-   sbagliata: correggila prima di andare avanti.
+   ogni voce nuova deve comparire fra le certe, segnata `[retro]`; quelle chiuse non ci sono più;
+   quelle segnate hanno `[decision: …]` o `[non-work: …]`. Se una non torna, la forma è sbagliata:
+   correggila prima di andare avanti.
 2. **Committa il registro**, un commit solo, con le convenzioni di `/dnz:commit`. Lo sweep e
    `bmad-loop validate` vogliono l'albero pulito.
 3. `bmad-loop validate --project .` (se `bmad-loop` c'è) deve uscire con 0.
@@ -149,19 +166,20 @@ dove viene nel report) e lascia all'utente le sue domande.
 - **Deciso:** le risposte dell'utente, e quelle date da te con la regola usata. Il giudizio sull'epic
   e le decisioni tecniche approvate non li scrive questa skill: dici dove vanno scritti.
 - **Già fatto:** le azioni tolte al §1, con il perché.
-- **Entrato nel registro:** gli id nuovi con il titolo, le righe `seen-again:` aggiunte, il commit.
+- **Nel registro:** gli id nuovi con il titolo, le righe `seen-again:` aggiunte, le voci chiuse o
+  segnate come non-lavoro, il commit.
 - **Entrato nelle storie:** storia e criterio, per ciascuna modifica.
 - **Allo sweep:** il comando dopo, `/dnz:deferred-sweep-epic N`; in v6 anche le azioni con `id`.
 - **A te:** i passi che nessuna skill fa (rilasci, prove sul sistema vero, CI, impostazioni del loop
-  in `.bmad-loop/policy.toml`) e le voci del registro da riscrivere; quelle da chiudere vanno a
-  `/dnz:deferred-triage`.
+  in `.bmad-loop/policy.toml`) e le voci del registro da riscrivere.
 
 ## Non fare
 
 - Non scrivere codice e non lanciare giri di `bmad-loop`.
 - Non scrivere nella board, nel report né negli altri artefatti di BMAD. Nel registro dei rinvii
-  scrivi solo al §3 e solo dopo l'ok dell'utente: voci nuove, e la sola riga `seen-again:` sui
-  doppioni. Non chiudere né riscrivere voci.
+  scrivi solo al §3 e solo dopo l'ok dell'utente: voci nuove, la sola riga `seen-again:` sui
+  doppioni, e la chiusura o il segno del non-lavoro sulle voci che la retro risolve. Non riscrivere
+  voci.
 - Non cambiare a mano epic e storie: in v6 `epics.md` cambia solo con `bmad-correct-course`, in v7
   ticket e storie li cambia la PO (`bmad-agent-po`).
 - Non toccare `.bmad-loop/policy.toml`: lo dici all'utente.

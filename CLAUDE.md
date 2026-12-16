@@ -26,10 +26,15 @@ se la rovesci, aggiungi una voce datata che dice cosa cambia e perché, senza ca
   ora partono anche da sole, e le loro fermate interne (conferma dei gruppi, domanda su come chiudere,
   ticket coperto in parte, commenti di riga aperti) restano il freno. `create-ticket-linear` scrive su
   Linear solo dopo l'ok dell'utente; `create-branch` non pusha; `superplane` legge e basta (`sp`, solo
-  su rings); `deferred-sweep-epic` lancia lo sweep solo dopo l'ok sugli id e sul costo;
-  `resolve-epic-retro` cambia le storie solo con lo strumento di BMAD (v6 `bmad-correct-course` su
-  `epics.md`, v7 la PO `bmad-agent-po`), dopo le risposte dell'utente, e aggiunge al registro dei
-  rinvii le voci della retro (più le righe `seen-again:` sui doppioni) solo dopo l'ok.
+  su rings); `deferred-sweep-epic` lancia lo sweep solo dopo l'ok sugli id e sul costo, e segna il
+  non-lavoro nel registro solo dopo l'ok; `resolve-epic-retro` cambia le storie solo con lo strumento
+  di BMAD (v6 `bmad-correct-course` su `epics.md`, v7 la PO `bmad-agent-po`), dopo le risposte
+  dell'utente, e scrive nel registro dei rinvii (voci nuove, righe `seen-again:`, chiusure e
+  non-lavoro delle voci che la retro risolve) solo dopo l'ok.
+- **Chi risolve una voce del registro la segna**, dopo l'ok dell'utente, invece di passarla a
+  `deferred-triage`: che resta il triage periodico di tutto il registro. Si scrive solo ciò che il
+  formato di `bmad-loop` prevede (`status: done` + `resolution:`, `decision:`, `seen-again:`, o la
+  marcatura che l'intestazione del registro definisce); il resto della voce non si tocca.
 - `resolve-epic-retro`, `deferred-sweep-epic`, `deferred-triage` e `squash-story` valgono per BMAD v6
   e v7: il §0 riconosce la versione e da lì sa dove stanno report della retro, storie e registro; se
   non ne riconosce nessuna si ferma.

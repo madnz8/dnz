@@ -1633,6 +1633,64 @@ giusta. Il registro è il posto delle cose che possono aspettare uno sweep, e qu
 **Non provato:** un giro vero dopo la modifica. Nessun riferimento a Linear. Versione del plugin
 **3.9.1**.
 
+## 2026-12-16 — chi risolve una voce del registro la segna; `deferred-triage` non è il marcatore
+
+Da tempio-portal. Una regola scritta per il suo `CLAUDE.md` diceva: lo sweep propone come non-lavoro
+una voce di processo e, se l'utente è d'accordo, «la segna `/dnz:deferred-triage`». Ma
+`deferred-triage` è il triage di **tutto** il registro (verifica ogni voce aperta contro il codice e
+riscrive il piano), non accetta id, e lanciata per tre voci rifarebbe tutto il giro. La regola non
+era sbagliata per caso: ce l'hanno insegnata le nostre skill. `deferred-sweep-epic` diceva «chiudere
+una voce a mano è il lavoro di `/dnz:deferred-triage`» e `resolve-epic-retro` «chiuderla è di
+`/dnz:deferred-triage`»: ogni skill che voleva segnare una voce rimandava lì, e chi legge capisce che
+quella sia la skill che segna. La `description` di `deferred-triage` («marca il finito e il
+non-lavoro») lo confermava. Anche la prima risposta di questa sessione ha ripetuto il rimando.
+
+**Il principio, dall'utente:** chi risolve una voce, con l'ok dell'utente, la segna nel registro
+subito, senza rimandarla. Il vincolo è la struttura del file: si scrive solo ciò che il formato di
+`bmad-loop` (`deferred-work-format.md`) prevede su una voce che c'è già, cioè `status: done <data>`
+più `resolution:`, una riga `decision:`, una riga `seen-again:`; oppure la marcatura del non-lavoro
+che l'intestazione del registro definisce (subtxt: `non-work:`). `gate:`, `origin:`, `source_spec:`,
+`severity:`, `location:`, `reason:`, titolo e id non si toccano, e il non-lavoro resta `status: open`
+con `decision: <data> keep-open — non-lavoro: …`, la forma fissata il 2026-10-06.
+
+- **`deferred-sweep-epic`, §3 e nuovo §3b.** Le liste diventano tre: dentro, fuori, **non-lavoro**
+  (voci che non diventeranno mai codice: un limite accettato, un caso che una regola scritta del repo
+  esclude, una voce da lasciare all'uso vero). Dopo l'ok il §3b le segna, rilancia lo script (devono
+  comparire con `[decision: …]` o `[non-work: …]`) e committa, perché il giro del §4 vuole l'albero
+  pulito. Le altre voci fuori restano aperte senza segno. **Rovescia** il «non scrivere nel registro
+  dei rinvii» della skill (2026-11-21), che l'utente ha detto vecchio.
+- **`resolve-epic-retro`, §1 e §3.** Quando la retro dice che una voce che c'è già è fatta, superata
+  o non-lavoro, la skill la propone al §2 e dopo l'ok la chiude (`status: done` +
+  `resolution: … (retro <epic> <id>)`) o la segna; lo stesso per un'azione già fatta che ha ancora una
+  voce aperta. Al §2 dice se una di quelle voci ha un `gate:`, perché chiuderla sblocca una storia.
+  Riscrivere una voce resta dell'utente: il formato non lo permette. **Rovescia** «Non chiudere né
+  riscrivere voci» (2026-12-14) nella sua prima metà, e il «chiuderla è di `deferred-triage`».
+- **`deferred-triage`**: la `description` dice «di tutto il registro» e che non si lancia per
+  chiudere o segnare voci singole; un riquadro sotto il titolo dice chi le segna. Il comportamento
+  non cambia. Come il 2026-11-02, si prova prima con le parole e non con `disable-model-invocation`.
+- **Non cambia** il 2026-11-23 sulle voci di una storia futura: restano aperte finché la storia non
+  è costruita, e le chiude uno sweep che le trova risolte nel codice. Lì non c'è niente di risolto da
+  segnare.
+
+**Il criterio di tempio non entra nelle skill.** Il prompt di tempio chiedeva un passo che rilevasse
+«un criterio di cosa entra» nel `CLAUDE.md`. Esiste in un repo solo, e la regola del 2026-12-14 vale
+anche qui: va nel `CLAUDE.md` di tempio, e lo sweep lo legge già fra le regole del repo. La lista del
+non-lavoro è generica e lo nomina solo come esempio.
+
+**Aperto:** ciò che ferma i giri e ha già una voce nel registro (2026-12-14) passa a una storia; la
+voce andrebbe chiusa quando la storia è fatta. Il formato ha `closes_deferred:` nella storia, che
+`bmad-loop` usa per chiudere la voce al commit, ma nessuna skill la scrive e in v7 non è verificato
+dove si legge. Oggi la skill lo dice al §5.
+
+**Prova.** Lo script del §2 su un registro di prova: una voce con la riga `decision: … keep-open —
+non-lavoro: …` sotto lo `status:` compare fra le certe con la nota `[decision: …]`, una chiusa con
+`status: done` + `resolution:` sparisce dalle aperte. I 60 test dello script passano (lo script non
+è cambiato). **Non provato:** un giro vero di nessuna delle due skill con i passi nuovi;
+`bmad-loop validate` su un registro con le righe scritte così (il formato le prevede; il 2026-10-06
+una `decision:` scritta a mano passava `validate`).
+
+Nessun riferimento a Linear. Versione del plugin **3.10.0**.
+
 ## Aperti — stato alla pausa del 2026-09-28
 
 **Fatto:** sette skill consolidate, formato `skills/<nome>/SKILL.md`, plugin `dnz` v2.0.0 pubblicato

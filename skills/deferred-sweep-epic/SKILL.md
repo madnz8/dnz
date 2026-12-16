@@ -94,8 +94,8 @@ Su Windows, se `python3` non c'è, `py -3` o `python`. Lo script stampa:
 - **`[anche epic M]`**: la voce nomina anche un'altra epic. Va detto al §3.
 - **`[retro]`**: la voce viene dalla retrospettiva. Il §3 la tratta a parte.
 - **`[decision: …]`** e **`[non-work: …]`**: su quella voce una persona ha già scelto (spesso
-  `keep-open`, il non-lavoro segnato da `/dnz:deferred-triage`), o l'ha segnata come non-lavoro. Va
-  detto al §3.
+  `keep-open`, il non-lavoro segnato da uno sweep precedente al §3b o da `/dnz:deferred-triage`), o
+  l'ha segnata come non-lavoro. Va detto al §3.
 - **dubbie**: l'epic compare solo in `reason:` o `location:`. Restano fuori, a meno che l'utente le
   aggiunga.
 - **Di nessuna epic**: quante voci aperte lo script non sa attribuire a nessuna epic, con gli id.
@@ -129,7 +129,7 @@ azioni compaiono fra le certe. Se fra le certe non c'è nessun id da dare a `--o
 ## 3 — Scegli le voci che valgono un giro, e conferma
 
 Un giro costa ore e milioni di token: non tutte le certe lo valgono. Leggi le certe (titolo,
-`severity:`, `reason:`) e proponi due liste. Default, che le regole del `CLAUDE.md` del repo
+`severity:`, `reason:`) e proponi tre liste. Default, che le regole del `CLAUDE.md` del repo
 correggono:
 
 - **dentro**: gravità `medium` o superiore; bug di correttezza (dati sbagliati, blocchi, operazioni
@@ -137,7 +137,12 @@ correggono:
   costruire.
 - **fuori**: rifiniture (log, commenti, rinomine, file da dividere), limiti rari, ottimizzazioni;
   voci che il repo fa al merge del branch e non in uno sweep; voci con una `decision:` `keep-open` o
-  segnate come non-lavoro.
+  segnate come non-lavoro. Restano aperte senza segno, per uno sweep dopo.
+- **non-lavoro**: le voci che non diventeranno mai codice, e che quindi non vanno solo rimandate: un
+  limite che il prodotto accetta, un caso che una regola scritta del repo esclude (per esempio un
+  criterio nel `CLAUDE.md` su cosa diventa lavoro), una voce che il repo dice di lasciare all'uso
+  vero. Le proponi tu, ciascuna con il perché; dopo l'ok le segna il §3b, così lo sweep dopo non le
+  ripropone.
 - **le voci della retro** (`[retro]`). Quelle che copia `bmad-loop` in v6 (`origin: retro action
   item …`) nascono tutte `low`: non si scartano per la gravità. Quelle scritte da
   `/dnz:resolve-epic-retro` hanno una gravità scelta con l'utente, che vale. Per tutte **parti dal
@@ -152,7 +157,7 @@ correggono:
 - **le voci di una storia futura** («nella 37.1 fai attenzione a X») non sono lavoro da costruire
   ma una domanda: non entrano nel giro, e vanno al §4.
 
-Mostra le due liste, **una riga per voce** (id, gravità, titolo, perché), più quante dubbie e quante
+Mostra le tre liste, **una riga per voce** (id, gravità, titolo, perché), più quante dubbie e quante
 di nessuna epic. Poi il **costo atteso**, dai giri precedenti dello stesso repo:
 
 ```bash
@@ -169,7 +174,27 @@ milioni di token pesati e 40 minuti; giri da 4 a 34 voci da 8 a 17 milioni, e da
 repo non ha giri precedenti, dillo.
 
 **Non lanciare niente senza l'ok dell'utente**, che sposta voci fra le liste. Se dentro non resta
-niente, dillo e fermati: **non fare uno sweep su tutto il registro come ripiego**.
+niente, dillo e fermati: **non fare uno sweep su tutto il registro come ripiego**. Il non-lavoro
+approvato si segna lo stesso (§3b).
+
+## 3b — Segna il non-lavoro
+
+Saltalo se la lista del non-lavoro approvata è vuota. Altrimenti, nel registro, sotto lo `status:` di
+ciascuna voce (e dopo le righe `decision:` che ha già) aggiungi **una riga sola**:
+
+- la marcatura del non-lavoro che l'intestazione del registro definisce, se ne definisce una (per
+  esempio `non-work: <perché>`);
+- altrimenti `decision: <data di oggi> keep-open — non-lavoro: <perché, in una riga>`, la stessa forma
+  di `/dnz:deferred-triage`.
+
+La voce resta `status: open`: il non-lavoro non è lavoro fatto. **Nient'altro si tocca**: non
+`status:`, `gate:`, `origin:`, `source_spec:`, `severity:`, `location:`, `reason:`, né titolo o id. È
+il formato di `bmad-loop` (`deferred-work-format.md` della skill `bmad-loop-sweep`): il registro si
+aggiunge, non si riscrive.
+
+Poi rilancia lo script del §2: le voci segnate devono comparire con `[decision: …]` o
+`[non-work: …]`. Se una non c'è, la riga è nel posto sbagliato: correggila. **Committa il registro**,
+un commit solo, con le convenzioni di `/dnz:commit`: il giro del §4 vuole l'albero pulito.
 
 ## 4 — Prima le domande
 
@@ -246,15 +271,17 @@ lo dice (`sweep-bundles-truncated` nel journal): le voci in eccesso restano aper
   Le **voci nate durante questo giro** (le review dei gruppi rinviano a loro volta) lo script le
   riconosce dalla catena, `[via DW-…]`: non si inseguono con un altro giro. Restano allo sweep della
   prossima epic chiusa o a `/dnz:deferred-triage`, salvo che l'utente chieda altro.
-- **Riassumi per l'utente**: chiuse (con la riga `resolution:`), rimaste aperte e perché, decisioni
+- **Riassumi per l'utente**: chiuse (con la riga `resolution:`), segnate come non-lavoro al §3b,
+  rimaste aperte e perché, decisioni
   prese da lui e quelle che hai risposto tu con la regola usata, voci nuove nate dal giro.
 - **I commit dello sweep** hanno i subject di `bmad-loop` e vanno riscritti prima del merge con
   `/dnz:squash-story`.
 
 ## Non fare
 
-- **Non scrivere nel registro dei rinvii.** Durante lo sweep e con `bmad-loop decisions` lo scrive
-  `bmad-loop`; chiudere una voce a mano, fuori da uno sweep, è il lavoro di `/dnz:deferred-triage`.
+- **Nel registro dei rinvii scrivi solo al §3b**, dopo l'ok: la riga del non-lavoro. Il resto lo
+  scrive `bmad-loop`, durante lo sweep e con `bmad-loop decisions`. Il triage di tutto il registro è
+  `/dnz:deferred-triage`.
 - Non scrivere a mano epic e storie: cambiano solo con lo strumento di BMAD del §4, dopo l'ok
   dell'utente.
 - Non pushare e non archiviare il registro: `bmad-loop sweep --archive` è un passo di
