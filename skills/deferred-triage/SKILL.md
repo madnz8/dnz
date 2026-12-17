@@ -1,6 +1,6 @@
 ---
 name: deferred-triage
-description: "Triage periodico, a mano, di tutto il registro dei rinvii di BMAD (deferred-work.md): verifica ogni voce aperta contro il codice, marca il finito e il non-lavoro, archivia dove c'è lo strumento e riscrive il piano di cosa fare adesso. Non aggiunge voci, non serve a rinviare un finding e non si lancia per chiudere o segnare voci singole: le segna la skill che le risolve."
+description: "Triage periodico, a mano, di tutto il registro dei rinvii di BMAD (deferred-work.md): verifica ogni voce aperta contro il codice, marca il finito e il non-lavoro, archivia dove c'è lo strumento e riscrive il piano di cosa fare adesso. Non aggiunge voci, non serve a rinviare un finding e non si lancia per chiudere o segnare voci singole: una voce la chiude chi l'ha risolta o verificata, anche una sessione qualunque, nello stesso cambio."
 ---
 
 # dnz:deferred-triage
@@ -12,10 +12,12 @@ quelle già fatte e quelle che non sono lavoro, e **riscrive il piano** di cosa 
 > non serve questa skill: le voci le aggiungono BMAD (`bmad-build`, `bmad-code-review`) e `bmad-loop`.
 > Questa skill le **rilegge** a giro concluso, e non ne aggiunge mai (regola 3).
 
-> **Non è nemmeno il modo di segnare una voce sola.** Chi risolve una voce, con l'ok dell'utente, la
-> segna da sé nel formato del registro: lo sweep di un'epic (`/dnz:deferred-sweep-epic`) il
-> non-lavoro che sceglie, la retro (`/dnz:resolve-epic-retro`) le voci che chiude. Questa skill
-> rilegge **tutto** il registro, ogni tanto: non si lancia per qualche id.
+> **Non è nemmeno il modo di segnare una voce sola.** Chi risolve o verifica una voce la chiude da
+> sé, nello stesso cambio e nel formato del registro: una sessione qualunque con un fix o una prova
+> (`status: done <data>` più `resolution:`), lo sweep di un'epic (`/dnz:deferred-sweep-epic`) il
+> non-lavoro che sceglie, la retro (`/dnz:resolve-epic-retro`) le voci che risolve. Il non-lavoro è
+> una scelta: si segna solo dopo l'ok dell'utente. Questa skill rilegge **tutto** il registro, ogni
+> tanto: non si lancia per qualche id.
 
 Si lancia **a mano**, ogni tanto. Il momento naturale è **prima di una release**, a epic chiusa: il
 registro ha appena ricevuto le voci nuove e non c'è una pipeline in volo.

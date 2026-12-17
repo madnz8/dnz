@@ -1691,6 +1691,33 @@ una `decision:` scritta a mano passava `validate`).
 
 Nessun riferimento a Linear. Versione del plugin **3.10.0**.
 
+## 2026-12-17 — una voce la chiude chi la risolve, anche fuori dalle skill
+
+Il giorno dopo, da atala-portal. Una sessione normale, nel mezzo di una PR, ha verificato che DW-534
+non si presenta (la build vera non si rompe) e ha proposto di chiuderla «con `/dnz:deferred-triage`,
+che possiede il registro». Due cause:
+
+- **La sessione era nata alle 22:06, la 3.10.0 è arrivata alle 22:09.** Le `description` si caricano
+  all'avvio: vedeva quella vecchia («marca il finito e il non-lavoro»), e dentro ha caricato le skill
+  dalla cartella della 3.9.0. «Possiede il registro» non è scritto da nessuna parte: l'ha dedotto.
+- **Anche la 3.10.0 lasciava il buco.** Diceva «le segna la skill che le risolve», ma qui non c'era
+  nessuna skill: una sessione qualunque aveva verificato la voce. Il principio di ieri stava solo nel
+  `CLAUDE.md` di dnz, che gli altri repo non leggono, e dentro sweep e retro. L'unico testo che ogni
+  sessione di ogni repo vede è la `description`.
+
+**Fatto:** la `description` di `deferred-triage` dice che una voce la chiude chi l'ha risolta o
+verificata, **anche una sessione qualunque**, nello stesso cambio; il riquadro sotto il titolo lo
+ripete con la forma (`status: done <data>` più `resolution:`) e dice che il non-lavoro, essendo una
+scelta, si segna solo dopo l'ok dell'utente. Il comportamento della skill non cambia. Precisa la voce
+di ieri: la chiusura di una voce risolta da un fix o da una prova non chiede un ok a parte, il
+non-lavoro sì.
+
+**Fuori da dnz:** il `CLAUDE.md` di atala diceva «un fix che risolve una voce la chiude nello stesso
+cambio», che non copre una voce chiusa da una prova. Va allargato dalla sessione di atala; il prompt
+l'ha avuto l'utente.
+
+Nessun riferimento a Linear. Versione del plugin **3.10.1**.
+
 ## Aperti — stato alla pausa del 2026-09-28
 
 **Fatto:** sette skill consolidate, formato `skills/<nome>/SKILL.md`, plugin `dnz` v2.0.0 pubblicato

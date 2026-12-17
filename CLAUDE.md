@@ -31,8 +31,9 @@ se la rovesci, aggiungi una voce datata che dice cosa cambia e perché, senza ca
   di BMAD (v6 `bmad-correct-course` su `epics.md`, v7 la PO `bmad-agent-po`), dopo le risposte
   dell'utente, e scrive nel registro dei rinvii (voci nuove, righe `seen-again:`, chiusure e
   non-lavoro delle voci che la retro risolve) solo dopo l'ok.
-- **Chi risolve una voce del registro la segna**, dopo l'ok dell'utente, invece di passarla a
-  `deferred-triage`: che resta il triage periodico di tutto il registro. Si scrive solo ciò che il
+- **Chi risolve o verifica una voce del registro la chiude**, nello stesso cambio, invece di passarla
+  a `deferred-triage`, che resta il triage periodico di tutto il registro. Vale anche per una sessione
+  qualunque, non solo per le skill; il non-lavoro, che è una scelta, solo dopo l'ok dell'utente. Si scrive solo ciò che il
   formato di `bmad-loop` prevede (`status: done` + `resolution:`, `decision:`, `seen-again:`, o la
   marcatura che l'intestazione del registro definisce); il resto della voce non si tocca.
 - `resolve-epic-retro`, `deferred-sweep-epic`, `deferred-triage` e `squash-story` valgono per BMAD v6
