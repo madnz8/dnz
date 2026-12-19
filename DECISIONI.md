@@ -42,7 +42,7 @@ sono compatibili con questo principio.
 | `deferred` → `deferred-triage` | ✅ 2026-09-28 | due mondi: con lo script di auto-bmad lo guida, senza fa il triage sul posto; rinominata il 2026-11-02 |
 | `squash-story` | ✅ 2026-09-16 | criterio unificato sull'appartenenza; provenienza opzionale |
 | `ui-check` | ✅ 2026-09-22 | sale; il §1 era conoscenza di macchina, non di repo |
-| `audit` | ✅ 2026-09-22 | sale; metodologia separata dai fatti di lifehacker |
+| `audit` | ❌ tolta il 2026-12-19 | era salita il 2026-09-22; il suo posto lo prende `health-check` |
 | `journal` | ✅ 2026-09-22 | sale invariato; la più generale delle sette |
 | `create-ticket-linear` | ✅ 2026-11-02 | da atala; i fatti di Linear tornano nel `CLAUDE.md` del repo |
 | `commit` | ✅ 2026-11-06 | nuova; fonte unica delle convenzioni dei messaggi; attribuzione tolta lo stesso giorno |
@@ -50,6 +50,7 @@ sono compatibili con questo principio.
 | `superplane` | ✅ 2026-11-18 | nuova; sola lettura di SuperPlane con `sp`, confronto con Linear |
 | `deferred-sweep-epic` | ✅ 2026-11-21 | da atala (`dnz-sweep-epic`); sceglie i DW di un'epic e lancia `bmad-loop sweep --only` |
 | `resolve-epic-retro` | ✅ 2026-11-23 | nuova; chiude la retro prima dello sweep, storie future con `bmad-correct-course` (v6) o la PO (v7, dal 2026-12-14) |
+| `health-check` | ✅ 2026-12-19 | nuova; da un prompt dell'utente: valutazione completa prima di nuovi moduli, sola analisi |
 
 ## Decisioni
 
@@ -1717,6 +1718,121 @@ cambio», che non copre una voce chiusa da una prova. Va allargato dalla session
 l'ha avuto l'utente.
 
 Nessun riferimento a Linear. Versione del plugin **3.10.1**.
+
+## 2026-12-19 — `health-check`: la quattordicesima skill, da un prompt dell'utente
+
+L'utente aveva un prompt per una valutazione completa di un repo cresciuto in fretta (architettura,
+scalabilità verso nuovi moduli, revisione del `CLAUDE.md`), e ha chiesto che differenza ci fosse con
+`audit`. Sono due lavori: `audit` riparte dal giro prima e guarda delta e tracking; il prompt guarda
+tutto il repo, senza memoria, e fa tre cose che `audit` non fa (confini fra moduli e pattern per
+aggiungerne uno, igiene generale del codice, riscrittura del `CLAUDE.md`). **Skill a sé, non una
+modalità di `audit`**: le lenti sono diverse, e `audit` resta delta-first.
+
+**Il prompt ha già un report**, in atala (`docs/audit/AUDIT-2026-11-26.md`, 931 righe, otto
+subagent, sessione cloud): che venga da questo prompt lo dico dalla forma, che è la sua sezione per
+sezione, non da una traccia. Ha funzionato: ha trovato un problema critico vero, poi riprodotto. Le
+differenze fra la skill e il prompt vengono da quel report:
+
+- **I comandi di verifica si lanciano.** Il prompt diceva «non installare nulla» e la sessione non ha
+  eseguito né `tsc` né i test: «se i test girano» è stato dedotto dalla CI. Ora ciò che il repo ha già
+  si lancia; non si installa, e ciò che non è girato va fra i limiti.
+- **Il ✔ sulla prova riverificata** è nato in quel report, e diventa la regola: Critica, Alta e tutta
+  la Fase 1 si rileggono nella sessione principale.
+- **Un critico confermato si dice subito**; la riproduzione di un problema di sicurezza si propone e
+  parte solo dopo l'ok, perché esce dalla sola analisi.
+- **La proposta di `CLAUDE.md` va in un file a sé** accanto al report. Nel report di atala il solo testo
+  del `CLAUDE.md` è circa 230 righe su 931 (370 con gli altri file proposti), e dentro un report non si confronta con `diff`. Il prompt la voleva in una
+  sezione: rovesciato qui, con questa ragione. Ogni regola tolta va elencata con la sua destinazione.
+- **Il report è una fotografia, con una tabella di stato.** In atala il report ha preso in testa 150
+  righe di aggiornamenti in tre settimane, ed è diventato il diario dei fix. Ora chi chiude un
+  intervento aggiorna una riga (ID, stato, data, commit o PR). Gli ID hanno un prefisso d'area e non
+  cambiano, come già in atala (`S-01`, `A-02`).
+- **Il giro dopo ri-verifica gli interventi aperti del precedente**, come fa `audit` con i suoi
+  finding.
+- **§0 «Orientati»**, come le altre: stack, dimensioni, clone parziale (quello di atala lo era),
+  file di istruzioni, documenti, database, dove stanno i report. Le domande all'utente passano da
+  «prima di scrivere il report» a prima di lanciare i subagent: cosa sta per arrivare decide come si
+  giudica la scalabilità.
+
+**Il piano a fasi resta, accanto a «il piano è uno solo» del 2026-09-25.** Quella regola è nata
+perché `audit` lancia `deferred-triage` e poi scriveva un secondo elenco delle stesse cose. Qui il
+triage non parte e il piano contiene solo ciò che è emerso nel giro: un problema che ha già una voce
+nel registro si cita con il suo id, le voci non si ricopiano, e la skill nel registro non scrive.
+Interventi come «estrarre il pattern dei moduli» non sono rinvii di una storia: nel registro non
+avrebbero un'origine.
+
+**Senza BMAD o senza database non si ferma**: salta l'area e lo dice in una riga. Non è una skill di
+BMAD come le quattro che si fermano; per v6 e v7 dice solo dove cercare i documenti.
+
+**Dove va il report:** `docs/health-check/health-check-<data>.md`, o la serie che il repo ha già (in
+atala `docs/audit/AUDIT-*.md`). Mai nella cartella di `audit` né con un nome `audit-*`: il §0 di
+`audit` sceglie la baseline con `ls audit-*.md | tail -1`. Il report ha un titolo fisso («Stato di
+salute — <repo>») e il §0 di `audit` ora dice che un report così non è un audit precedente: in atala
+la serie sta in `docs/audit/`, e un `audit` che «rileva» l'avrebbe presa per sua.
+
+**Invocazione: aperta**, per la regola del 2026-11-02: non scrive che due file e non committa. È
+costosa, e il freno è il §1: dichiara perimetro e numero di subagent e aspetta l'ok, come lo sweep
+con id e costo. La `description` dice cosa
+non è (`audit`), per la lezione di `deferred-triage`; quella di `audit` ha la frase speculare, e un
+riquadro.
+
+**Quando si usano**, misurato sui tag degli ultimi 30 giorni (atala 11, tempio 11, perimetro 7,
+subtxt 5) e sui report: nei quattro repo che sono su questa macchina la history non ha mai avuto un file
+`audit-<data>.md` (atala ha avuto 13 file in `.claude/reviews/`, tutti review). Lifehacker, dove
+`audit` è nato, qui non c'è e non è contato. «Dopo ogni release»
+vorrebbe dire un audit ogni tre giorni: non è la cadenza, e la skill dice già «di tanto in tanto».
+`health-check` si lega a un evento (modulo nuovo, iniziativa, cambio di architettura), non al
+calendario.
+
+**Proposto e non fatto**, su `audit`, perché toccano scelte registrate: il §3 lancia ogni volta il
+triage di tutto il registro, il passo più pesante e in parte superato dal «chi risolve una voce la
+chiude» (2026-12-16); il §3 non conosce BMAD v7; la precondizione «esiste almeno un audit precedente»
+è scritta come hard-stop e subito dopo dice di fare un full audit.
+
+**Non provato:** un giro vero della skill. Il nome l'ho proposto io, da confermare prima di
+pubblicare: rinominare dopo è un `feat!`, come la 3.0.0.
+
+Non nomina Linear. La 3.11.0 preparata con questa voce non è mai uscita: vedi la voce qui sotto.
+
+## 2026-12-19 — `audit` esce: resta `health-check`
+
+Stesso giorno, prima di committare la voce qui sopra. **Rovescia** il «skill a sé, e `audit` resta
+delta-first» di quella voce, e chiude le tre modifiche «proposte e non fatte» su `audit`: non c'è più
+niente da modificare. Il nome `health-check` è confermato dall'utente.
+
+**Perché**, deciso con l'utente, che ha chiesto se convenisse tenerla:
+
+- **Non è usata.** Nei quattro repo su questa macchina la history non ha mai avuto un suo report, e
+  l'utente dice di non lanciarla quasi mai.
+- **Il suo lavoro l'hanno preso altre skill**, nate dopo il 2026-09-22: i rinvii li tengono
+  `deferred-triage`, `deferred-sweep-epic`, `resolve-epic-retro` e la regola «chi risolve una voce
+  la chiude» (2026-12-16); il diff lo guarda `/code-review`; il changelog lo scrive `release`;
+  sicurezza, database, test e dipendenze li guarda `health-check`, su tutto il repo.
+- **Due skill vicine si confondono.** L'utente ha chiesto la differenza tre volte, e un modello che
+  sceglie dalla `description` sbaglierebbe uguale. Rinominarla (`tracking-check`, l'alternativa
+  proposta) non toglie una skill che non parte.
+
+**Cosa passa a `health-check`:** la sola cosa che nessun'altra skill faceva, cioè verificare gli
+stati di storie, epic e azioni **contro git**, mai contro un altro file di stato (area 10). Erano già
+entrati con la voce sopra: gli advisory giudicati per applicabilità, le migrazioni riga per riga, la
+sicurezza per scenario, i contratti provati sul servizio vero, la ri-verifica degli interventi del
+giro prima, il divieto di correggere durante l'analisi.
+
+**Cosa si perde, sapendolo:** il giro leggero sul solo delta, con il punteggio confrontato col giro
+prima e la sezione dei falsi allarmi; il confronto fra versione live e versione dichiarata; il lancio
+di `deferred-triage` da dentro un'altra skill. `health-check` guarda sempre tutto, quindi costa di
+più e si lancia più di rado. Se il controllo leggero dovesse mancare, la skill è nella history
+(`skills/audit/SKILL.md`, fino al commit prima di questo).
+
+**Rimandi tolti:** da `health-check` (descrizione, riquadro, §0: non c'è più una baseline di `audit`
+da proteggere, quindi cade anche il divieto sul nome `audit-*`), da `CLAUDE.md` e dai manifest (di
+nuovo tredici skill), da `release` (una parola). `MIGRAZIONE.md` ha in testa una nota per i repo:
+l'unico `CLAUDE.md` che può nominare `/dnz:audit` è quello di lifehacker, che qui non c'è. Le voci
+vecchie di questo file restano col nome di allora.
+
+**Il nome vecchio smette di funzionare**: `feat!:` e versione **4.0.0**, come per la 3.0.0.
+
+**Non provato:** un giro vero di `health-check`.
 
 ## Aperti — stato alla pausa del 2026-09-28
 

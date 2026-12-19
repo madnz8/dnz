@@ -393,6 +393,6 @@ un report.
 > «Rilasciata `vX.Y.Z` (`<n>` merge pubblicati). Cancellati `<n>` branch mergiati, `<n>` anche su
 > `origin`, e `<n>` tag di salvataggio dello squash. Restano `<n>` branch non mergiati fermi da oltre 60 giorni: `<elenco>`.»
 
-Se il repo ha un audit periodico o un triage dei rinvii, è questo il momento naturale per
-ricordarlo — dopo il rilascio, non prima: si audita ciò che è appena uscito. Se il repo non ce
+Se il repo ha un controllo periodico o un triage dei rinvii, è questo il momento naturale per
+ricordarlo — dopo il rilascio, non prima: si controlla ciò che è appena uscito. Se il repo non ce
 l'ha, non suggerire un passo che qui non esiste.

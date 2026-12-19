@@ -1,5 +1,11 @@
 # Migrazione dei repo alla fonte unica
 
+> **2026-12-19, versione 4.0.0: `/dnz:audit` non esiste più.** Al suo posto c'è `/dnz:health-check`,
+> che non riparte dall'ultimo audit e mette i report in `docs/health-check/` (o dove dice il
+> `CLAUDE.md` del repo). Un `CLAUDE.md` che nomina `/dnz:audit` va corretto dalla sessione di quel
+> repo: lifehacker è l'unico dove la skill è stata usata. I prompt qui sotto che parlano di `audit`
+> sono rimasti com'erano e per quella parte non valgono più.
+
 Le sette skill `/dnz:*` sono state consolidate in `~/workspace/dnz/skills/` a partire dalle 14
 copie divergenti sparse su quattro repo e sul livello utente. Questo documento serve a portarle nei
 repo: sono **prompt da incollare nella sessione di ciascun repo**, perché da qui gli altri repo si

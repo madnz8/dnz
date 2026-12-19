@@ -1,7 +1,7 @@
 # dnz
 
 Plugin Claude Code con tredici skill `/dnz:*` (`commit`, `create-branch`, `merge`, `release`,
-`squash-story`, `deferred-triage`, `resolve-epic-retro`, `deferred-sweep-epic`, `audit`, `ui-check`, `journal`,
+`squash-story`, `deferred-triage`, `resolve-epic-retro`, `deferred-sweep-epic`, `health-check`, `ui-check`, `journal`,
 `create-ticket-linear`, `superplane`), in
 `skills/<nome>/SKILL.md`, e un mod che disegna una card sopra il prompt (`hooks/`, vedi sotto). Il
 repo è anche il marketplace che li distribuisce: `github.com/madnz8/dnz` (privato). Si lavora **solo da qui**, non più da `~/admin`.
@@ -26,7 +26,7 @@ se la rovesci, aggiungi una voce datata che dice cosa cambia e perché, senza ca
   ora partono anche da sole, e le loro fermate interne (conferma dei gruppi, domanda su come chiudere,
   ticket coperto in parte, commenti di riga aperti) restano il freno. `create-ticket-linear` scrive su
   Linear solo dopo l'ok dell'utente; `create-branch` non pusha; `superplane` legge e basta (`sp`, solo
-  su rings); `deferred-sweep-epic` lancia lo sweep solo dopo l'ok sugli id e sul costo, e segna il
+  su rings); `health-check` lancia i subagent solo dopo l'ok su perimetro e costo; `deferred-sweep-epic` lancia lo sweep solo dopo l'ok sugli id e sul costo, e segna il
   non-lavoro nel registro solo dopo l'ok; `resolve-epic-retro` cambia le storie solo con lo strumento
   di BMAD (v6 `bmad-correct-course` su `epics.md`, v7 la PO `bmad-agent-po`), dopo le risposte
   dell'utente, e scrive nel registro dei rinvii (voci nuove, righe `seen-again:`, chiusure e
@@ -39,6 +39,10 @@ se la rovesci, aggiungi una voce datata che dice cosa cambia e perché, senza ca
 - `resolve-epic-retro`, `deferred-sweep-epic`, `deferred-triage` e `squash-story` valgono per BMAD v6
   e v7: il §0 riconosce la versione e da lì sa dove stanno report della retro, storie e registro; se
   non ne riconosce nessuna si ferma.
+- `health-check` è la valutazione rara di tutto il repo (architettura, nuovi moduli, stati di storie
+  ed epiche contro git, `CLAUDE.md`). È sola analisi: crea solo il report e la proposta di
+  `CLAUDE.md`, non committa, e senza BMAD o senza database salta quelle aree invece di fermarsi. Ha
+  preso il posto di `audit`, tolta il 2026-12-19.
 - `commit` è la fonte unica delle convenzioni dei messaggi: `merge`, `squash-story` e
   `deferred-triage` rimandano lì invece di ripeterle. Una regola sui messaggi si cambia in `commit`.
 - `journal` è l'unica skill con un hook nel frontmatter: `check-entry.sh` (PostToolUse su `Write|Edit`)
