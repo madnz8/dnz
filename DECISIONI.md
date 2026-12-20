@@ -1834,6 +1834,61 @@ vecchie di questo file restano col nome di allora.
 
 **Non provato:** un giro vero di `health-check`.
 
+## 2026-12-20 — `journal`: le cose aperte in un file loro, `open-items.md`
+
+Partiti da due repo esterni sulla memoria degli agenti, che l'utente voleva confrontare con quello che
+facciamo: `sams-memories` (note in Markdown con stato e fonti, passaggi di consegne per tema) e
+`memhole` (indice locale delle trascrizioni delle chat). Il confronto, domanda per domanda, ha detto
+che il diario fa bene la cronologia, e che il buco era **da dove si riparte**:
+
+- le cose aperte restavano sparse fra le voci: in perimetro 19 righe di proposta aperta e 2 «da
+  decidere», in tempio-portal 13 e 3, mentre il §0 fa leggere solo le ultime due voci;
+- il §5 lo prevedeva già («vogliono un file loro, sul modello di un `open-items.md`, deciso con
+  l'utente»), ma nessun progetto l'aveva creato;
+- in mancanza, lo stato del lavoro finiva in memoria: in tempio una memoria «priorità altissima dal
+  2026-12-09», in atala una con «seguiti aperti». La memoria non scade e sta su una macchina sola.
+
+**Deciso con l'utente: un file separato, non una sezione del diario.** Il diario cresce soltanto e le
+voci chiuse non si toccano (§2); gli aperti si riscrivono e una cosa chiusa ne esce. In un file solo le
+due regole si contraddirebbero. Stessa logica di «chi risolve una voce la chiude» (2026-12-16):
+**chi chiude un aperto lo toglie subito**, e la chiusura va nella voce del diario di quella sessione.
+Così gli aperti non tengono storia, e la storia resta una sola.
+
+Cosa cambia nella skill:
+
+- **§0**: `open-items.md` sta accanto a ogni `journal.md` (anche nei diari per tema), salvo che il
+  `CLAUDE.md` del progetto dica altro; si legge per intero prima di scrivere, insieme alle ultime due
+  voci.
+- **Nuovo §4**: quattro tipi di riga (Da decidere, Proposta, Da fare, In attesa), chi deve muoversi,
+  la data di apertura, dove leggere il resto. A inizio sessione si nominano gli aperti che toccano il
+  lavoro del giorno. **Primo impianto**: dove il diario c'è già, le proposte e i «da decidere» non
+  chiusi si mostrano all'utente e si scrivono quelli che conferma; lo stato del lavoro trovato in
+  memoria si propone di spostarlo. Così i repo che hanno un diario migrano da soli alla prima
+  sessione, senza un prompt in `MIGRAZIONE.md`.
+- **Riquadro sulla memoria**: lo stato del lavoro non ci va.
+- **§5: mentre un giro automatico lavora sullo stesso ramo, diario e aperti non si toccano.** Era una
+  memoria di tempio-portal (2026-12-12: una voce scritta dalla cartella principale durante una run di
+  `bmad-loop` è entrata in conflitto con quella della storia, e la run si è fermata). Diventa regola
+  della skill perché gli aperti, toccati ancora più spesso del diario, lo rifarebbero in ogni repo con
+  `bmad-loop`. Il segnale è `bmad-loop ls`, come in `deferred-triage`.
+- **§6** (era il §5): la riga sulle liste aperte rimanda al §4. La `description` nomina gli aperti,
+  perché è l'unico testo che ogni sessione vede.
+
+**Nome del file: `open-items.md`**, quello che la skill nominava già, in inglese come `journal.md`.
+
+**Non cambia:** l'hook del §2 misura solo `journal.md`. Gli aperti non hanno un tetto: una riga per
+cosa, e la lunghezza la dà quante cose sono aperte.
+
+**Fuori da `journal`, e non deciso:** tenere tutte le chat. Il diario per scelta tiene il succo e non
+le sostituisce. Fatto oggi solo il primo passo, fuori dal plugin: `cleanupPeriodDays: 3650` nelle
+impostazioni utente di grids (il default di 30 giorni cancella le trascrizioni senza avvisare); rings
+lo fa dalla sua sessione. Se cercarle con `memhole` o con qualcosa di nostro (`frames` scopre già le
+sessioni, ma non ne copia il testo) è da decidere dopo una prova.
+
+**Non provato:** un giro vero della skill con gli aperti, e il primo impianto su tempio o perimetro.
+
+`journal` non nomina Linear. Versione del plugin **4.1.0**.
+
 ## Aperti — stato alla pausa del 2026-09-28
 
 **Fatto:** sette skill consolidate, formato `skills/<nome>/SKILL.md`, plugin `dnz` v2.0.0 pubblicato
