@@ -368,6 +368,25 @@ tempio. Prompt da incollare nella sessione di tempio-portal:
 >    `/dnz:deferred-triage` quando la storia è fatta.
 > 3. Un commit per il `CLAUDE.md`: `docs: regole per le prove che condividono stato`.
 
+## atala: `dnz-run-loop-epic` sale nel plugin (2026-12-21, plugin 4.2.0)
+
+La skill di progetto `dnz-run-loop-epic` è ora `/dnz:run-loop-epic`. I fatti di atala sono usciti:
+il tetto di token la skill lo legge da `.bmad-loop/policy.toml`, il check-in alla Polizia è già in
+`docs/bmad-workflow.md`, la regola sul lotto no. Prima di incollare il prompt, verifica con `/plugin`
+che `dnz` sia almeno alla 4.2.0, e che nessuna run o sweep stia girando (`bmad-loop ls`).
+
+> La skill di progetto `.claude/skills/dnz-run-loop-epic/` è salita nel plugin `dnz` come
+> `/dnz:run-loop-epic`. Prima di toglierla, porta fuori l'unico fatto di dominio che solo lei
+> conteneva: «il lotto nasce dall'import CALM, non dal Gantt». Verifica nel codice e nelle
+> architetture che sia ancora vero e dove è stato deciso; se lo è, aggiungilo in
+> `docs/bmad-workflow.md`, nella lista «Regole di dominio già decise» della sezione sullo sweep,
+> accanto al check-in inviato alla Polizia, con la fonte. Se non trovi dove è stato deciso, chiedimelo
+> invece di scriverlo. Poi togli la copia vecchia (`git rm -r .claude/skills/dnz-run-loop-epic`),
+> cerca altri rimandi vivi (`git grep -n dnz-run-loop-epic`) e aggiornali al nome nuovo; lascia com'è
+> ciò che è storia (retro, registro, changelog). Un commit:
+> `chore(skills): dnz-run-loop-epic sale nel plugin dnz`. La prima epic con la skill nuova guardala:
+> è il suo primo giro vero, e se qualcosa non va dillo nella sessione di `dnz`.
+
 ## Le tre copie a livello utente
 
 `~/.claude/commands/dnz/` contiene ancora `journal.md`, `merge.md` e `release.md`, non versionate.

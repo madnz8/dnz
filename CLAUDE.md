@@ -1,7 +1,7 @@
 # dnz
 
-Plugin Claude Code con tredici skill `/dnz:*` (`commit`, `create-branch`, `merge`, `release`,
-`squash-story`, `deferred-triage`, `resolve-epic-retro`, `deferred-sweep-epic`, `health-check`, `ui-check`, `journal`,
+Plugin Claude Code con quattordici skill `/dnz:*` (`commit`, `create-branch`, `merge`, `release`,
+`squash-story`, `deferred-triage`, `run-loop-epic`, `resolve-epic-retro`, `deferred-sweep-epic`, `health-check`, `ui-check`, `journal`,
 `create-ticket-linear`, `superplane`), in
 `skills/<nome>/SKILL.md`, e un mod che disegna una card sopra il prompt (`hooks/`, vedi sotto). Il
 repo è anche il marketplace che li distribuisce: `github.com/madnz8/dnz` (privato). Si lavora **solo da qui**, non più da `~/admin`.
@@ -21,8 +21,8 @@ se la rovesci, aggiungi una voce datata che dice cosa cambia e perché, senza ca
   si salta senza rumore e non si inventano ticket. Ogni skill revisionata dichiara in `DECISIONI.md`
   se nomina Linear. L'eccezione è `create-ticket-linear`, dove il ticket è lo scopo: senza Linear si
   ferma.
-- `disable-model-invocation: true` solo su `release` (rilascia: parte solo se la digiti). Le altre
-  dodici restano invocabili dal modello. `merge` e `squash-story` lo erano di meno fino al 2026-11-10:
+- `disable-model-invocation: true` su `release` (rilascia) e `run-loop-epic` (avvia ore di lavoro e
+  milioni di token): partono solo se le digiti. Le altre dodici restano invocabili dal modello. `merge` e `squash-story` lo erano di meno fino al 2026-11-10:
   ora partono anche da sole, e le loro fermate interne (conferma dei gruppi, domanda su come chiudere,
   ticket coperto in parte, commenti di riga aperti) restano il freno. `create-ticket-linear` scrive su
   Linear solo dopo l'ok dell'utente; `create-branch` non pusha; `superplane` legge e basta (`sp`, solo
@@ -39,6 +39,12 @@ se la rovesci, aggiungi una voce datata che dice cosa cambia e perché, senza ca
 - `resolve-epic-retro`, `deferred-sweep-epic`, `deferred-triage` e `squash-story` valgono per BMAD v6
   e v7: il §0 riconosce la versione e da lì sa dove stanno report della retro, storie e registro; se
   non ne riconosce nessuna si ferma.
+- `run-loop-epic` è l'orchestratore di un'epic: lancia `bmad-loop run` in tmux, controlla ogni 55
+  minuti con un cron one-shot, e a run finita fa girare `resolve-epic-retro`, `deferred-sweep-epic`
+  e `squash-story` in sessioni tmux di cui è lui l'utente. Decide da solo le scelte chiare, con un
+  record nel file di stato (dentro `.git`), sotto un mandato che l'utente dà una volta al §1; le due
+  skill di chiusura non cambiano e, lanciate a mano, chiedono come prima. Restano dell'utente le
+  scelte ambigue, lo squash, ogni push e il non-lavoro.
 - `health-check` è la valutazione rara di tutto il repo (architettura, nuovi moduli, stati di storie
   ed epiche contro git, `CLAUDE.md`). È sola analisi: crea solo il report e la proposta di
   `CLAUDE.md`, non committa, e senza BMAD o senza database salta quelle aree invece di fermarsi. Ha

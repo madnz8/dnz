@@ -51,6 +51,7 @@ sono compatibili con questo principio.
 | `deferred-sweep-epic` | ✅ 2026-11-21 | da atala (`dnz-sweep-epic`); sceglie i DW di un'epic e lancia `bmad-loop sweep --only` |
 | `resolve-epic-retro` | ✅ 2026-11-23 | nuova; chiude la retro prima dello sweep, storie future con `bmad-correct-course` (v6) o la PO (v7, dal 2026-12-14) |
 | `health-check` | ✅ 2026-12-19 | nuova; da un prompt dell'utente: valutazione completa prima di nuovi moduli, sola analisi |
+| `run-loop-epic` | ✅ 2026-12-21 | da atala (`dnz-run-loop-epic`); orchestra un'epic con `bmad-loop` fino allo squash, decide da sola le scelte chiare |
 
 ## Decisioni
 
@@ -1888,6 +1889,83 @@ sessioni, ma non ne copia il testo) è da decidere dopo una prova.
 **Non provato:** un giro vero della skill con gli aperti, e il primo impianto su tempio o perimetro.
 
 `journal` non nomina Linear. Versione del plugin **4.1.0**.
+
+## 2026-12-21 — `run-loop-epic`: l'orchestratore di un'epic, da atala (di nuovo quattordici skill)
+
+In atala stava in `.claude/skills/dnz-run-loop-epic/` (94 righe, dal 2026-12-13): lancia
+`bmad-loop run --epic N` in tmux, la sorveglia, gestisce le pause e a run finita fa girare le skill di
+chiusura. L'utente l'ha descritta prima di leggerla, ed era quasi tutto lì. **La differenza vera erano
+i blocchi**: la copia di atala aspettava l'utente su ogni dubbio di spec o di prodotto, e le due skill
+di chiusura rispondono da sole solo con una regola scritta (2026-11-21). L'utente vuole che l'agente
+decida quando può, e si fermi solo quando serve lui.
+
+**L'autonomia sta solo nell'orchestratore, le due skill di chiusura non cambiano.** Girano in una
+sessione `claude` in tmux, e chi risponde nel pannello è l'orchestratore: è lui l'«utente» di quelle
+sessioni, con un **mandato** che l'utente dà una volta al §1 (decidere le scelte chiare, dare le
+conferme di `resolve-epic-retro` e `deferred-sweep-epic` con le loro liste di default, un tetto di
+costo per lo sweep). Lanciate a mano, le due skill chiedono come prima. **Restringe** la regola del
+2026-11-21 senza rovesciarla: lì il timore era una scelta presa «senza traccia», e qui ogni scelta ha
+un record. Proposta del secondo parere, preferita al cambiare le due skill (che era la mia prima
+proposta all'utente): cambia meno, e il caso «lanciata a mano» ha l'utente davanti.
+
+**Il criterio scritto** (§4), perché un modello a ore dall'inizio altrimenti decide tutto o niente:
+decide da solo con una regola scritta, o con un'opzione chiaramente migliore e che si rovescia con
+poco; è dell'utente ciò che cambia il prodotto per chi lo usa, il perimetro, dati veri o sicurezza,
+ciò che non si rovescia, le opzioni che si equivalgono, ciò che va contro una decisione scritta o
+oltre il tetto. Nel dubbio, dell'utente. **Pro e contro, chiesti dall'utente**: un pro e un contro per
+opzione, in una riga, scritti nel record **prima** di agire. Servono soprattutto come traccia
+controllabile; costringono anche a guardare l'alternativa, ma la leva vera è il criterio.
+
+**Restano dell'utente, per scelta:** il raggruppamento dello squash e ogni push (riscrive la history e
+fa un force-push: se lo vuole automatico è una riga); il **non-lavoro** nel registro, che per il
+2026-12-17 vuole il suo ok (l'orchestratore risponde «non adesso» e lo mette nel riepilogo); merge e
+release.
+
+Cosa cambia rispetto alla copia di atala, ciascuna con la sua ragione:
+
+- **Un file di stato in `$(git rev-parse --git-common-dir)`**, scelto dall'utente. Il prompt del cron
+  doveva contenere tutte le istruzioni, perché la chat può venire riassunta: fragile. Ora il prompt
+  dice di rileggere la skill (il percorso espanso da `${CLAUDE_SKILL_DIR}`) e il file. Sta dentro
+  `.git` perché `validate`, lo sweep e le skill di chiusura vogliono l'albero pulito, e in atala solo
+  `.bmad-loop/runs/` è ignorato. Con il file c'è anche la **ripresa**: il cron muore con la sessione,
+  e rilanciare la skill con una run viva torna alla sorveglianza invece di fermarsi.
+- **55 minuti invece di 50** (dall'utente), con un cron **one-shot** riprogrammato **per primo** a ogni
+  controllo: un ricorrente può partire fino a metà periodo in ritardo, oltre l'ora della cache, e un
+  controllo che fallisce a metà non ferma la sorveglianza. Non verificato se un cron possa invocare
+  una skill con `disable-model-invocation`: per questo il prompt la legge per percorso.
+- **Una fermata vera** (§6): `CronDelete`, una `PushNotification` di una riga, opzioni con
+  raccomandazione. Le notifiche sono due sole, fermata e fine. Alla fine anche le sessioni tmux si
+  chiudono e il file si toglie.
+- **Dal sorgente di `bmad-loop` 0.13.2**, che la copia non usava: `resolve --at-reset` per una pausa
+  sul limite d'uso (l'orchestratore la sblocca da solo; il credito finito è una fermata);
+  `confirm --list` per le storie in attesa di un passo dell'utente (fermata); `status --json`;
+  `run --dry-run` al §1 per il numero di storie.
+- **Le storie rinviate e la retro.** Letto in `engine.py` (`_run_end_retrospective`): la retro di fine
+  run parte solo se ogni storia dell'epic è `done`; con una rinviata il journal dice
+  `retro-run-end-skipped` / `epic-incomplete`. La copia di atala riprendeva le rinviate «a fine run»
+  dopo aver dato la retro per fatta. Ora il §5 le riprende per prime, poi controlla la retro sulla
+  board (v6) o sul file (v7). **Se una run di replay lanci la retro non è verificato**: se manca è una
+  fermata, non un tentativo.
+- **Il giro dello sweep che costruisce lo lancia l'orchestratore**, in tmux, e lo sorveglia lui:
+  `deferred-sweep-epic` §5 lo permette già all'utente. La sessione della skill aspetta e fa il suo §6.
+- **Il §0 legge `[gates] retrospective` e `[sweep] auto`** invece di presumere i valori di atala, e lo
+  dice al §1.
+- **Escono i fatti di atala**: il tetto di 12M token per sessione (la skill legge `[limits]`), il
+  check-in inviato alla Polizia che non si modifica (sta già in `docs/bmad-workflow.md` di atala) e
+  «il lotto nasce dall'import CALM, non dal Gantt», che nei documenti di atala non c'è: prompt in
+  `MIGRAZIONE.md`.
+
+**Invocazione: solo digitata** (`disable-model-invocation: true`), scelta dell'utente: avvia ore di
+lavoro e milioni di token. È la seconda dopo `release`.
+
+**Linear:** non lo nomina.
+
+**Non provato:** niente di questa skill ha girato. Né il cron che rilegge la skill per percorso, né le
+risposte con `tmux send-keys` a una sessione `claude` interattiva (la copia di atala le usava per
+`resolve`, mai per le due skill di chiusura, che a loro volta non hanno ancora un giro vero dopo il
+2026-12-16), né la `PushNotification`. Il primo giro in atala va guardato.
+
+Versione del plugin **4.2.0**.
 
 ## Aperti — stato alla pausa del 2026-09-28
 
