@@ -4,7 +4,7 @@ Plugin Claude Code con quattordici skill `/dnz:*` (`commit`, `create-branch`, `m
 `squash-story`, `deferred-triage`, `run-loop-epic`, `resolve-epic-retro`, `deferred-sweep-epic`, `health-check`, `ui-check`, `journal`,
 `create-ticket-linear`, `superplane`), in
 `skills/<nome>/SKILL.md`, e un mod che disegna una card sopra il prompt (`hooks/`, vedi sotto). Il
-repo è anche il marketplace che li distribuisce: `github.com/madnz8/dnz` (privato). Si lavora **solo da qui**, non più da `~/admin`.
+repo è anche il marketplace che li distribuisce: `github.com/madnz8/dnz` (privato). Si lavora **solo da qui**, non più da `~/admin` (oggi `~/agents/admin`).
 
 ## Prima di fare qualsiasi cosa
 
@@ -62,8 +62,10 @@ se la rovesci, aggiungi una voce datata che dice cosa cambia e perché, senza ca
 
 ## I repo che usano le skill
 
-In `~/projects/`: `atala-portal`, `lifehacker`, `subtxt`, `lead-generation`,
-`trasformazione.ai-homepage`. **Da qui si leggono per censire, non ci si scrive.** Ogni modifica a
+I repo stanno in tre posti: `~/projects/` (`subtxt`, `frames`), `~/projects/clients/`
+(`atala-portal`, `perimetro`, `tempio-portal`, `tempio-portal-letture`) e `~/agents/` (`admin`:
+agenti speciali, non progetti, ma repo GitHub anche loro). `lifehacker`, `lead-generation` e
+`trasformazione.ai-homepage` su questa macchina non ci sono. **Da qui si leggono per censire, non ci si scrive.** Ogni modifica a
 un altro repo si fa dalla sessione di quel repo, con un prompt che prepara l'utente: quindi qui si
 scrive il prompt (`MIGRAZIONE.md`), non la modifica.
 
@@ -96,7 +98,7 @@ limiti stanno in `DECISIONI.md`, 2026-10-06 e 2026-10-07 (la seconda rovescia la
 
 ## Installazione e distribuzione
 
-- In `~/admin` il plugin è installato con `scope=project`.
+- In `~/agents/admin` (prima `~/admin`) il plugin è installato con `scope=project`.
 - **Claude web non vede i plugin** (provato il 2026-09-28). Solo i file committati in un repo
   arrivano al web; la scelta fra le tre strade è aperta in `DECISIONI.md`.
 - **Pubblicare** = commit, push, poi `/plugin update dnz` nei repo. Alza la versione in
