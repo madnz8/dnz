@@ -1994,6 +1994,58 @@ regola nuova non farebbe più vedere, è raccolto negli «Aperti» dal punto 7.
 **Non provato:** una sessione nuova che parte con questa regola. Nessun cambio di versione: è sola
 documentazione.
 
+## 2026-12-22 — `twenty`: la quindicesima skill, il materiale sui clienti nel CRM
+
+Le sessioni di progetto avevano in mano trascrizioni e decisioni dei clienti e non sapevano come
+metterle in Twenty. L'utente vuole che basti avere `dnz`, senza istruzioni nei `CLAUDE.md`.
+
+**Rispetta le decisioni già prese su Twenty** (diario di grids in `~/agents/admin`, 2026-12-16), che la
+prima stesura del prompt rovesciava senza dirlo:
+
+- i progetti scrivono note, attività e allegati, non fasi né campi delle opportunità: è ciò che il
+  ruolo `Agents` permette. Scheda, persone, aziende e opportunità diventano un testo per `clients`;
+- si scrive su Twenty solo quando lo dice l'utente: la skill **parte da sola ma propone**, e scrive dopo
+  l'ok sul riepilogo;
+- i `CLAUDE.md` dei progetti non cambiano. Quelli di tempio-portal e perimetro dicono «sola lettura»:
+  la skill dice che l'ok è la richiesta esplicita che quella regola aspetta.
+
+**Perché uno script** (regola del 2026-09-28). L'MCP ha già `create_file_upload` e
+`complete_file_upload`, ma il PUT dei byte resta fuori, e nessuno controlla doppioni né integrità: è il
+lavoro che a mano si sbaglia. `attach_file.py` cerca il nome fra gli allegati, carica, riscarica e
+confronta lo sha256. Stesso nome e stesso contenuto non è un errore: così rilanciare dopo un guasto è
+sicuro. Python con la sola libreria standard, come `select_deferred.py`.
+
+**La chiave è `~/.config/twenty-api-key-ro`, non `TWENTY_API_KEY`.** È quella che usa l'MCP (ruolo
+`Agents`, il nome del file è rimasto vecchio), quindi script e MCP possono le stesse cose. La variabile
+su rings contiene la chiave Admin: lo script non la legge apposta. Non manda la chiave agli URL firmati
+e non segue i redirect.
+
+**Istanza e identificativo del campo stanno nello script**, anche se `superplane` non scrive indirizzi.
+Lì l'indirizzo avrebbe dato a una sessione una strada vietata; qui serve allo script, è raggiungibile
+solo dalla tailnet e si cambia con `--url` o `TWENTY_URL`. L'identificativo è di fabbrica di Twenty.
+
+**`clients` e `lead-generation` tengono le loro regole.** Le regole comuni oggi stanno in due posti, qui
+e nel `CLAUDE.md` di `clients`: il prompt per farlo rimandare qui è in `MIGRAZIONE.md`.
+
+**Branch e PR, non `main`**, per questa volta: l'ha chiesto l'utente. `twenty` non nomina Linear.
+
+**Prova.**
+
+- 22 test dello script, contro un Twenty finto con le forme di risposta dell'istanza vera.
+- Caricamento vero di un file finto, con la chiave `Agents`: caricato e verificato; rilanciato, «già
+  caricato»; stesso nome e altro contenuto, si ferma senza caricare. L'allegato lo toglie l'utente.
+- Attivazione, sei sessioni `claude -p --plugin-dir` con le scritture bloccate: parte da `frames`, che non
+  nomina Twenty, con una trascrizione e con un importo detto a voce; parte da tempio-portal, che lo
+  dice in sola lettura, e lì propone lo stesso; non parte su due frasi tecniche con «deciso» e
+  «scadenza». In un giro leggeva solo i titoli delle note: il §2 ora chiede i testi.
+- La review prima della PR ha trovato che un guasto di rete dopo la creazione usciva senza l'id
+  dell'allegato, e che un download troncato sembrava un contenuto diverso. Corretti, con i test.
+
+**Non provato:** la scrittura di nota e attività dopo l'ok, in un giro vero; un file grande; un allegato su
+un'opportunità vera; la skill dentro `clients`; rings (versione di `dnz`, MCP, file della chiave).
+
+Versione del plugin **4.3.0**.
+
 ## Aperti — stato alla pausa del 2026-09-28
 
 **Fatto:** sette skill consolidate, formato `skills/<nome>/SKILL.md`, plugin `dnz` v2.0.0 pubblicato

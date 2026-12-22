@@ -387,6 +387,27 @@ che `dnz` sia almeno alla 4.2.0, e che nessuna run o sweep stia girando (`bmad-l
 > `chore(skills): dnz-run-loop-epic sale nel plugin dnz`. La prima epic con la skill nuova guardala:
 > è il suo primo giro vero, e se qualcosa non va dillo nella sessione di `dnz`.
 
+## Twenty: le regole comuni nella skill (2026-12-22, plugin 4.3.0)
+
+Le regole su dove va cosa in Twenty stanno sia in `/dnz:twenty` sia nel `CLAUDE.md` di `clients`
+(`madnz8/agent-clients`). Prima di incollare, verifica con `/plugin` che `dnz` sia almeno alla 4.3.0.
+
+> La skill `/dnz:twenty` contiene ora le regole comuni su Twenty: dove vanno file, diario e attività, i
+> file originali e completi, una sola attività aperta per opportunità, come si legge un allegato, lo
+> script per caricarli. Confrontala con il `CLAUDE.md` di questo repo. Dove dicono la stessa cosa, qui
+> resta un rimando alla skill. Resta scritto ciò che è solo di questo agente: scrittura libera, Scheda,
+> persone e opportunità, la lettura delle mail a inizio sessione, i due diari, gli accessi. Se trovi una
+> differenza di merito, chiedimi quale vale. Mostrami il testo prima di committare. Un commit:
+> `agente: regole comuni di Twenty in dnz:twenty`.
+
+**subtxt** ha `dnz` anche a livello di progetto, fermo alla 3.7.2: finché resta così la skill lì può non
+arrivare. Prompt per la sessione di subtxt:
+
+> Il plugin `dnz` è installato sia per l'utente sia per questo progetto, e la copia di progetto è ferma
+> alla 3.7.2. Controlla con `claude plugin list` e dimmi se la copia di progetto serve ancora a qualcosa
+> (per esempio ai worktree di `bmad-loop`). Se non serve proponimi di toglierla, altrimenti di
+> aggiornarla. Non farlo prima del mio ok.
+
 ## Le tre copie a livello utente
 
 `~/.claude/commands/dnz/` contiene ancora `journal.md`, `merge.md` e `release.md`, non versionate.
