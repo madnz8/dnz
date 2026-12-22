@@ -8,10 +8,18 @@ repo è anche il marketplace che li distribuisce: `github.com/madnz8/dnz` (priva
 
 ## Prima di fare qualsiasi cosa
 
-Leggi `DECISIONI.md` **per intero**. È il registro di ogni scelta, con il perché, comprese quelle
-poi rovesciate (il metodo di `squash-story`, la rinomina del branch, lo script di sync). In fondo,
-«Aperti», c'è cosa resta, in ordine di dipendenza. Non rifare una scelta che lì ha già un perché:
-se la rovesci, aggiungi una voce datata che dice cosa cambia e perché, senza cancellare la vecchia.
+1. Leggi `IN-VIGORE.md` per intero: le scelte che valgono adesso, per skill, con la data della voce che
+   ne dà il perché.
+2. Leggi gli «Aperti», in fondo a `DECISIONI.md`: `sed -n '/^## Aperti/,$p' DECISIONI.md`.
+
+`DECISIONI.md` è il registro di ogni scelta, comprese quelle poi rovesciate, e **non si legge tutto a
+ogni sessione**. Prima di cambiare una skill o il mod, però, leggi per intero **tutte** le voci della
+sua area, in ordine di data: le date sono in `IN-VIGORE.md`, i titoli li dà `grep -n '^##' DECISIONI.md`.
+Molte voci rovesciano solo in parte le precedenti, quindi l'ultima da sola non basta.
+
+Non rifare una scelta che ha già un perché. Se la rovesci, aggiungi al registro una voce datata che
+dice cosa cambia e perché, senza cancellare la vecchia, e **sostituisci** la riga in `IN-VIGORE.md`
+nello stesso commit.
 
 ## Come sono scritte le skill
 
@@ -118,4 +126,4 @@ in chiaro e riprova. Legge **anche dentro gli heredoc**: un file che documenta c
 - **Qui si committa direttamente su `main`**, anche per le skill e il mod: è l'eccezione al default di
   `/dnz:commit` §6 («sul default solo documenti»), ed è come il repo ha sempre lavorato.
 - Ogni modifica di comportamento a una skill va registrata in `DECISIONI.md` con data e ragione,
-  nello stesso commit.
+  e `IN-VIGORE.md` va aggiornato, nello stesso commit.

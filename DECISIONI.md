@@ -1967,6 +1967,33 @@ risposte con `tmux send-keys` a una sessione `claude` interattiva (la copia di a
 
 Versione del plugin **4.2.0**.
 
+## 2026-12-22 — `IN-VIGORE.md`: a inizio sessione non si legge più tutto il registro
+
+Partiti dall'agente `business` su rings, che a ogni avvio leggeva un diario da 48.000 parole. Qui il
+problema è lo stesso: questo file ha circa 22.000 parole, e il `CLAUDE.md` lo faceva leggere per intero.
+
+**Rovescia** la regola «leggi `DECISIONI.md` per intero» del `CLAUDE.md`. La sua ragione resta: non
+rifare una scelta che ha già un perché. Cambia come ci si arriva:
+
+- **`IN-VIGORE.md`**, nuovo: solo le scelte ancora valide, per skill, una riga ciascuna con la data
+  della voce. Una decisione superata lì si sostituisce; qui resta. Tetto di 1.500 parole.
+- **All'avvio** si leggono `IN-VIGORE.md` e gli «Aperti». **Prima di cambiare una skill** si leggono
+  per intero tutte le voci della sua area, in ordine di data: molte rovesciano solo in parte, e
+  l'ultima da sola non basta.
+- **Chi aggiunge una voce qui aggiorna `IN-VIGORE.md` nello stesso commit.**
+
+**Il nome non è `decisions.md`**, usato in `business`: accanto a `DECISIONI.md` si confonderebbero.
+Il file non ripete il `CLAUDE.md`, che si carica già da solo. Sta nella radice, quindi viaggia nel
+plugin come gli altri due documenti (Aperti, punto 5).
+
+**Le voci vecchie non sono state toccate.** Ciò che era rimasto aperto dentro le voci, e che la
+regola nuova non farebbe più vedere, è raccolto negli «Aperti» dal punto 7.
+
+**`journal` non cambia**: il file delle decisioni in vigore si prova prima qui e in `business`.
+
+**Non provato:** una sessione nuova che parte con questa regola. Nessun cambio di versione: è sola
+documentazione.
+
 ## Aperti — stato alla pausa del 2026-09-28
 
 **Fatto:** sette skill consolidate, formato `skills/<nome>/SKILL.md`, plugin `dnz` v2.0.0 pubblicato
@@ -1992,3 +2019,28 @@ su `github.com/madnz8/dnz` (privato) e installato in `~/admin` con **scope=proje
 6. **Mai valutate:** una `dnz:pr` per aprire la PR (primo anello mancante della catena) e una
    `dnz:review-pr` sottile sopra il `/code-review` built-in, che aggiunga dove va il report e la
    tassonomia di severita'.
+
+**Aggiunti il 2026-12-22**, raccolti dalle voci. I punti 1-6 sono rimasti com'erano; controllato oggi,
+in sola lettura e solo sui repo di questa macchina:
+
+- punto 1: subtxt ha oggi il registro in formato DW, quindi il giro nel mondo B lì non serve più;
+- punto 2: in atala e a livello utente le copie vecchie non ci sono più; lifehacker, lead-generation
+  e trasformazione qui non ci sono, da verificare;
+- punto 3: `dnz-squash` in subtxt non c'è più.
+
+7. **Un formato solo per i registri** (2026-10-06): subtxt e atala hanno voci DW, lifehacker è da
+   verificare. Se è migrato anche quello, i mondi A e B escono da `deferred-triage`, e la sezione
+   sui tre mondi del `CLAUDE.md` va riscritta: oggi descrive atala e subtxt com'erano.
+8. **Key del workspace SuperPlane** nel `CLAUDE.md` di perimetro e atala (2026-11-18): in perimetro
+   SuperPlane non è nominato; in atala la sezione c'è, la key è da controllare.
+9. **Prompt di `MIGRAZIONE.md` per atala e tempio** (2026-11-21, 12-14, 12-21): esecuzione da
+   verificare. Le copie locali delle skill in atala non ci sono più.
+10. **`closes_deferred:`** (2026-12-16): nessuna skill lo scrive, e in v7 non è verificato dove si legge.
+11. **Sweep, casi plausibili non verificati** (2026-12-14): una voce che chiede una scelta e finisce in
+    `skip` o `blocked`; `[sweep] repeat = true`.
+12. **Conservare e cercare tutte le chat** (2026-12-20): `memhole`, `frames` o niente, dopo una prova.
+13. **Portare in `journal` il file delle decisioni in vigore**, facoltativo, se la prova qui e in
+    `business` regge (2026-12-22).
+14. **Mai provati in un giro vero**, secondo le loro voci: `run-loop-epic`, `health-check`, `journal`
+    con gli aperti, `resolve-epic-retro` e `deferred-sweep-epic` dopo il 2026-12-14, la prima release
+    di `release`. Se uno ha girato nel frattempo, si toglie da qui.
