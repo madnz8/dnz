@@ -135,6 +135,15 @@ Voci: 2026-11-02 (`create-ticket-linear`), 11-18 (`superplane`), 09-22 (`ui-chec
   errore di `sp` ferma la skill (11-18).
 - `ui-check` non allega binari via `gh` e non mette screenshot in un branch vero (09-22).
 
+## `twenty`
+
+Voci: 2026-12-22 (`twenty`).
+
+- Parte da sola, ma scrive solo dopo l'ok su un riepilogo unico.
+- Scrive ciò che può il ruolo `Agents`: note, attività, allegati. Il resto è un testo per `clients`.
+- La chiave è quella dell'MCP, letta da file; `TWENTY_API_KEY` non si usa, su rings è Admin.
+- Istanza e identificativo del campo file stanno nello script: sono fatti di Twenty, non di un repo.
+
 ## Il mod (la card)
 
 Voci: 2026-10-06 (`cache-clock`), 10-07.
